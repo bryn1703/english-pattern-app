@@ -1425,3 +1425,439 @@ button:active:not(:disabled) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+
+/* === Pet Raising & Star Shop Gamification === */
+.pet-Launcher-btn {
+  background: linear-gradient(135deg, #FF80B5 0%, #9089FC 100%);
+  color: white;
+  border: 2px solid #FBCFE8;
+  padding: 7px 14px;
+  border-radius: 18px;
+  font-size: 15.5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 4px 10px rgba(144, 137, 252, 0.28);
+  white-space: nowrap;
+}
+
+.pet-Launcher-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(144, 137, 252, 0.38);
+}
+
+.combo-pill {
+  background: #FEF2F2;
+  color: #E11D48;
+  border: 2px solid #FECDD3;
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 14.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  animation: popIn 0.35s ease;
+}
+
+/* Pet Widget Card */
+.pet-zone-card {
+  background: white;
+  border: 3px solid #FBCFE8;
+  border-radius: 26px;
+  padding: 18px 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 10px 24px rgba(244, 114, 182, 0.1);
+  transition: all 0.25s ease;
+}
+
+.pet-zone-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.pet-zone-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pet-stage-tag {
+  background: #FDF2F8;
+  color: #DB2777;
+  border: 1.5px solid #FBCFE8;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+
+.pet-name-btn {
+  background: transparent;
+  border: 1.5px dashed #F472B6;
+  color: #BE185D;
+  padding: 4px 10px;
+  border-radius: 10px;
+  font-size: 16.5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pet-name-btn:hover {
+  background: #FDF2F8;
+}
+
+.pet-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pet-action-pill {
+  background: #F5F3FF;
+  border: 1.5px solid #DDD6FE;
+  color: #6D28D9;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.pet-action-pill:hover:not(:disabled) {
+  background: #EDE9FE;
+}
+
+.pet-action-pill.reward-ready {
+  background: #FEF3C7;
+  border-color: #FBBF24;
+  color: #B45309;
+  animation: pulse 2s infinite;
+}
+
+.pet-action-pill.shop-toggle-btn {
+  background: #ECFEFF;
+  border-color: #A5F3FC;
+  color: #0E7490;
+}
+
+.pet-room-stage {
+  position: relative;
+  min-height: 175px;
+  border-radius: 22px;
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 2.5px solid #E2E8F0;
+  transition: background 0.4s ease;
+  margin-bottom: 14px;
+}
+
+/* Room Background Themes */
+.pet-room-stage.theme-meadow {
+  background: linear-gradient(180deg, #E0F2FE 0%, #DCFCE7 70%, #BBF7D0 100%);
+  border-color: #86EFAC;
+}
+.pet-room-stage.theme-candy {
+  background: linear-gradient(180deg, #FCE7F3 0%, #FAE8FF 65%, #FBCFE8 100%);
+  border-color: #F472B6;
+}
+.pet-room-stage.theme-space {
+  background: linear-gradient(180deg, #1E1B4B 0%, #312E81 65%, #4338CA 100%);
+  border-color: #818CF8;
+  color: white;
+}
+.pet-room-stage.theme-beach {
+  background: linear-gradient(180deg, #CFFAFE 0%, #BAE6FD 65%, #FDE68A 100%);
+  border-color: #38BDF8;
+}
+.pet-room-stage.theme-castle {
+  background: linear-gradient(180deg, #F3E8FF 0%, #E0E7FF 65%, #DDD6FE 100%);
+  border-color: #A78BFA;
+}
+
+.pet-speech-bubble {
+  background: rgba(255, 255, 255, 0.94);
+  color: #1F2937;
+  padding: 7px 15px;
+  border-radius: 999px;
+  font-size: 15px;
+  border: 2px solid #F9A8D4;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+  margin-bottom: 10px;
+  max-width: 92%;
+  text-align: center;
+  position: relative;
+  z-index: 2;
+  animation: popIn 0.35s ease;
+}
+
+.pet-avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+  z-index: 2;
+  margin: 4px 0;
+}
+
+.pet-avatar-emoji {
+  font-size: clamp(58px, 11vw, 76px);
+  line-height: 1.1;
+  transition: transform 0.25s ease, filter 0.3s ease;
+  animation: bounce 2.4s infinite;
+}
+
+.pet-avatar-wrap:hover .pet-avatar-emoji {
+  transform: scale(1.1);
+}
+
+.pet-hat-overlay {
+  position: absolute;
+  top: -18px;
+  font-size: clamp(26px, 5vw, 34px);
+  pointer-events: none;
+  z-index: 3;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.12));
+}
+
+.pet-acc-overlay {
+  position: absolute;
+  right: -20px;
+  bottom: 0px;
+  font-size: clamp(24px, 4.5vw, 30px);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.pet-decor-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  min-height: 32px;
+  z-index: 2;
+}
+
+.pet-decor-item {
+  font-size: 24px;
+  filter: drop-shadow(0 3px 4px rgba(0,0,0,0.1));
+  animation: popIn 0.4s ease;
+}
+
+.pet-float-heart {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  font-size: 26px;
+  pointer-events: none;
+  animation: popIn 0.4s ease;
+}
+
+/* Pet EXP & Color Bar */
+.pet-stats-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pet-exp-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14.5px;
+  color: #4B5563;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pet-exp-bar-bg {
+  width: 100%;
+  height: 13px;
+  background: #FCE7F3;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1.5px solid #F9A8D4;
+}
+
+.pet-exp-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #F472B6, #A855F7);
+  width: 0%;
+  transition: width 0.4s ease;
+}
+
+.pet-quick-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.pet-color-btn {
+  background: #FFF1F2;
+  border: 1.5px solid #FECDD3;
+  color: #E11D48;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pet-color-btn:hover {
+  background: #FFE4E6;
+}
+
+/* Star Shop Drawer inside Pet Card */
+.star-shop-panel {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 2px dashed #FBCFE8;
+}
+
+.shop-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.shop-tab-btn {
+  flex: 1;
+  min-width: 90px;
+  padding: 9px 10px;
+  border-radius: 14px;
+  border: 2px solid #E5E7EB;
+  background: #F9FAFB;
+  color: #4B5563;
+  font-size: 14.5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.shop-tab-btn.active {
+  background: #FDF2F8;
+  border-color: #F472B6;
+  color: #BE185D;
+  font-weight: bold;
+}
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.shop-item-card {
+  background: #FFFFFF;
+  border: 2px solid #E5E7EB;
+  border-radius: 16px;
+  padding: 12px 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  box-shadow: 0 3px 6px rgba(0,0,0,0.02);
+}
+
+.shop-item-card.owned {
+  border-color: #A7F3D0;
+  background: #F0FDF4;
+}
+
+.shop-item-card.equipped {
+  border-color: #818CF8;
+  background: #EEF2FF;
+}
+
+.shop-item-emoji {
+  font-size: 32px;
+  line-height: 1.1;
+}
+
+.shop-item-name {
+  font-size: 15px;
+  color: #1F2937;
+  margin: 0;
+}
+
+.shop-item-desc {
+  font-size: 12.5px;
+  color: #6B7280;
+  margin: 0;
+}
+
+.shop-buy-btn {
+  width: 100%;
+  padding: 7px 8px;
+  border-radius: 11px;
+  border: none;
+  font-size: 14px;
+  cursor: pointer;
+  background: #F59E0B;
+  color: white;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.shop-buy-btn:hover:not(:disabled) {
+  background: #D97706;
+}
+
+.shop-buy-btn.equip-mode {
+  background: #6366F1;
+}
+
+.shop-buy-btn.equipped-mode {
+  background: #10B981;
+}
+
+.shop-buy-btn:disabled {
+  background: #E5E7EB;
+  color: #9CA3AF;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .pet-zone-card {
+    padding: 14px 12px;
+    border-radius: 20px;
+  }
+  .shop-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}

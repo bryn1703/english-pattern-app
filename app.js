@@ -287,6 +287,9 @@
   function updateScoreboard() {
     if (starCountEl) starCountEl.textContent = String(userStars);
     if (levelBadgeEl) levelBadgeEl.textContent = getLevelTitle(userStars);
+    if (typeof renderShopItems === "function") {
+      try { renderShopItems(); } catch (e) {}
+    }
   }
 
   function addStars(amount) {
@@ -1035,6 +1038,9 @@
       if (!record.listened.includes(currentSentenceIndex)) {
         record.listened.push(currentSentenceIndex);
         addStars(1);
+        if (typeof addPetExp === "function") {
+          addPetExp(2, "🔊 영어 문장을 끝까지 들어서 펫이 +2 EXP 자랐어요!");
+        }
         playEffect("correct");
         saveProgress();
         updateProgressUI(data, record);
@@ -1180,13 +1186,29 @@
       .join(" ");
 
     if (userAns === sen.english) {
+      quizCombo = (typeof quizCombo === "number" ? quizCombo : 0) + 1;
+      const comboEl = document.getElementById("combo-pill");
+      if (comboEl) {
+        if (quizCombo >= 2) {
+          comboEl.style.display = "inline-flex";
+          comboEl.textContent = `🔥 ${quizCombo}연속 정답!`;
+        } else {
+          comboEl.style.display = "none";
+        }
+      }
+
       const firstSolve = !record.solved.includes(currentSentenceIndex);
       if (firstSolve) {
         record.solved.push(currentSentenceIndex);
-        addStars(2);
+        const comboBonus = quizCombo >= 3 ? 1 : 0;
+        addStars(2 + comboBonus);
+        if (typeof addPetExp === "function") {
+          addPetExp(4, `🧩 퀴즈 정답! 펫이 신나서 춤을 춰요! (+4 EXP)`);
+        }
         saveProgress();
-        quizFeedback.textContent =
-          "🎉 정답입니다! 영어 블록을 정확하게 조립했어요! (+2⭐)";
+        quizFeedback.textContent = comboBonus > 0
+          ? `🎉 정답입니다! ${quizCombo}연속 콤보 보너스까지 (+3⭐)!`
+          : "🎉 정답입니다! 영어 블록을 정확하게 조립했어요! (+2⭐)";
       } else {
         quizFeedback.textContent = "🎉 정답입니다! 정말 잘했어요!";
       }
@@ -1196,6 +1218,9 @@
       createSentenceButtons(data, record);
       updateCompletionArea(data, record);
     } else {
+      quizCombo = 0;
+      const comboEl = document.getElementById("combo-pill");
+      if (comboEl) comboEl.style.display = "none";
       quizFeedback.textContent =
         "아직 문장이 정확하지 않아요. 주어와 시제(do/does/did)를 다시 확인해 볼까요? 🤔";
       quizFeedback.className = "quiz-feedback incorrect";
@@ -1290,6 +1315,9 @@
       progress.completedDays.sort((a, b) => a - b);
       progress.completedDates[day] = todayIso;
       addStars(10);
+      if (typeof addPetExp === "function") {
+        addPetExp(15, `🎊 ${day}일차 학습 완료! 별 10개와 펫 경험치 +15 EXP를 획득했어요!`);
+      }
       saveProgress();
     } else if (!progress.completedDates[day]) {
       progress.completedDates[day] = todayIso;
@@ -1350,8 +1378,495 @@
     }
   };
 
+
+  // === Pet Raising & Star Shop Gamification System ===
+  const PET_STATE_KEY = "english-pattern-pet-game-v1";
+  let currentShopTab = "snacks";
+  let quizCombo = 0;
+
+  const PET_STAGES = [
+    { level: 1, minExp: 0, title: "1단계 · 신비한 알", emoji: "🥚", quotes: ["따뜻하게 품어 주세요!", "영어 문장을 들으면 알이 꿈틀거려요!", "오늘 어떤 친구가 태어날까요?"] },
+    { level: 2, minExp: 30, title: "2단계 · 아기 별빛용", emoji: "🐣", quotes: ["삐약! 영어 소리가 정말 좋아요!", "간식을 주면 쑥쑥 자라요!", "오늘도 같이 패턴 연습해요!"] },
+    { level: 3, minExp: 80, title: "3단계 · 날개 단 푸른용", emoji: "🦕", quotes: ["이제 작은 날개로 날 수 있어요!", "퀴즈를 맞히면 힘이 솟아나요!", "멋진 모자를 씌워 주세요!"] },
+    { level: 4, minExp: 160, title: "4단계 · 불꽃 수호용", emoji: "🦖", quotes: ["크아앙! 어려운 문장도 문제없어요!", "우리 방이 점점 멋져지고 있어요!", "오늘도 별을 모아 볼까요?"] },
+    { level: 5, minExp: 260, title: "5단계 · 전설의 드래곤", emoji: "🐉", quotes: ["전설의 영어 파트너가 되었어요!", "당신은 최고의 영어 마스터예요!", "우주 끝까지 함께 날아가요!"] },
+    { level: 6, minExp: 400, title: "6단계 · 은하수 황금신룡", emoji: "🐲", quotes: ["우주 최강의 패턴 마스터 드래곤!", "매일 꾸준히 공부한 기적이에요!", "영원히 함께 영어 모험을 떠나요!"] }
+  ];
+
+  const PET_COLORS = [
+    { id: "default", name: "기본 컬러", filter: "none" },
+    { id: "pink", name: "벚꽃 핑크", filter: "hue-rotate(300deg) saturate(1.3)" },
+    { id: "emerald", name: "에메랄드", filter: "hue-rotate(90deg) saturate(1.2)" },
+    { id: "gold", name: "황금빛", filter: "hue-rotate(35deg) saturate(1.6) brightness(1.08)" },
+    { id: "violet", name: "오로라 퍼플", filter: "hue-rotate(220deg) saturate(1.35)" },
+    { id: " ice", name: "아이스 블루", filter: "hue-rotate(165deg) saturate(1.25)" }
+  ];
+
+  const SHOP_CATALOG = {
+    snacks: [
+      { id: "snack_berry", name: "달콤 딸기", emoji: "🍓", cost: 2, exp: 8, desc: "친밀도/경험치 +8 EXP" },
+      { id: "snack_milk", name: "튼튼 우유", emoji: "🥛", cost: 3, exp: 13, desc: "친밀도/경험치 +13 EXP" },
+      { id: "snack_donut", name: "무지개 도넛", emoji: "🍩", cost: 4, exp: 18, desc: "친밀도/경험치 +18 EXP" },
+      { id: "snack_pizza", name: "치즈 피자", emoji: "🍕", cost: 5, exp: 24, desc: "친밀도/경험치 +24 EXP" },
+      { id: "snack_cake", name: "생일 케이크", emoji: "🎂", cost: 7, exp: 35, desc: "친밀도/경험치 +35 EXP" },
+      { id: "snack_star", name: "별빛 사탕", emoji: "🍬", cost: 10, exp: 55, desc: "친밀도/경험치 +55 EXP" }
+    ],
+    accessories: [
+      { id: "hat_ribbon", slot: "hat", name: "핑크 리본", emoji: "🎀", cost: 6, desc: "귀여운 머리 위 리본" },
+      { id: "hat_cap", slot: "hat", name: "탐험가 모자", emoji: "🧢", cost: 8, desc: "씩씩한 영어 탐험가 모자" },
+      { id: "hat_flower", slot: "hat", name: "봄꽃 화관", emoji: "🌺", cost: 10, desc: "향기로운 꽃 장식" },
+      { id: "hat_magic", slot: "hat", name: "마법사 모자", emoji: "🎩", cost: 14, desc: "패턴 마법사의 멋진 모자" },
+      { id: "hat_crown", slot: "hat", name: "황금 왕관", emoji: "👑", cost: 20, desc: "전설의 영어 왕관" },
+      { id: "acc_glasses", slot: "acc", name: "멋쟁이 선글라스", emoji: "🕶️", cost: 9, desc: "쿨한 선글라스 소품" },
+      { id: "acc_medal", slot: "acc", name: "챔피언 메달", emoji: "🥇", cost: 12, desc: "노력하는 챔피언 메달" },
+      { id: "acc_wand", slot: "acc", name: "별빛 요술봉", emoji: "🪄", cost: 16, desc: "반짝이는 마법 요술봉" }
+    ],
+    decors: [
+      { id: "dec_plant", name: "행운 화분", emoji: "🪴", cost: 5, desc: "방을 싱그럽게 꾸며요" },
+      { id: "dec_balloon", name: "파티 풍선", emoji: "🎈", cost: 6, desc: "둥실둥실 빨간 풍선" },
+      { id: "dec_teddy", name: "곰돌이 인형", emoji: "🧸", cost: 8, desc: "포근한 단짝 인형" },
+      { id: "dec_books", name: "미니 책장", emoji: "📚", cost: 9, desc: "영어책이 가득한 책장" },
+      { id: "dec_globe", name: "세계 지구본", emoji: "🌍", cost: 11, desc: "세계를 누비는 지구본" },
+      { id: "dec_rainbow", name: "행운 무지개", emoji: "🌈", cost: 14, desc: "방 안에 뜨는 무지개" },
+      { id: "dec_trophy", name: "황금 트로피", emoji: "🏆", cost: 18, desc: "빛나는 우승 트로피" },
+      { id: "dec_rocket", name: "우주 로켓", emoji: "🚀", cost: 22, desc: "꿈을 향해 날아가는 로켓" }
+    ],
+    themes: [
+      { id: "theme-meadow", name: "푸른 초원 방", emoji: "🌿", cost: 0, desc: "기본 제공 산들바람 초원" },
+      { id: "theme-candy", name: "달콤 캔디 방", emoji: "🍭", cost: 10, desc: "달콤한 핑크빛 캔디룸" },
+      { id: "theme-beach", name: "푸른 해변 방", emoji: "🏖️", cost: 14, desc: "시원한 파도 소리 해변" },
+      { id: "theme-castle", name: "마법 성채 방", emoji: "🏰", cost: 18, desc: "신비로운 판타지 캐슬" },
+      { id: "theme-space", name: "은하수 우주 방", emoji: "🌌", cost: 24, desc: "별이 쏟아지는 우주 공간" }
+    ]
+  };
+
+  function loadPetState() {
+    const def = {
+      name: "별빛용",
+      exp: 0,
+      feedCount: 0,
+      colorIndex: 0,
+      ownedItems: ["theme-meadow"],
+      equippedHat: null,
+      equippedAcc: null,
+      activeDecors: [],
+      roomTheme: "theme-meadow",
+      lastDailyGiftDate: null,
+      shopOpen: false
+    };
+    try {
+      const raw = JSON.parse(localStorage.getItem(PET_STATE_KEY) || "null");
+      if (!raw || typeof raw !== "object") return def;
+      return {
+        ...def,
+        ...raw,
+        ownedItems: Array.isArray(raw.ownedItems)
+          ? [...new Set(["theme-meadow", ...raw.ownedItems])]
+          : ["theme-meadow"],
+        activeDecors: Array.isArray(raw.activeDecors) ? raw.activeDecors : []
+      };
+    } catch (e) {
+      return def;
+    }
+  }
+
+  let petState = loadPetState();
+
+  function savePetState() {
+    localStorage.setItem(PET_STATE_KEY, JSON.stringify(petState));
+  }
+
+  function SpendStars(cost) {
+    if (userStars < cost) return false;
+    userStars -= cost;
+    localStorage.setItem(STARS_KEY, String(userStars));
+    updateScoreboard();
+    return true;
+  }
+
+  function getPetStageInfo(exp) {
+    let current = PET_STAGES[0];
+    let next = PET_STAGES[1] || null;
+    for (let i = 0; i < PET_STAGES.length; i++) {
+      if (exp >= PET_STAGES[i].minExp) {
+        current = PET_STAGES[i];
+        next = PET_STAGES[i + 1] || null;
+      }
+    }
+    return { current, next };
+  }
+
+  function addPetExp(amount, customMsg) {
+    const beforeStage = getPetStageInfo(petState.exp).current.level;
+    petState.exp += amount;
+    savePetState();
+    const afterInfo = getPetStageInfo(petState.exp);
+
+    if (afterInfo.current.level > beforeStage) {
+      playEffect("complete");
+      showConfetti();
+      setPetSpeech(`🎊 우와! [${afterInfo.current.title}] 단계로 진화했어요!`);
+    } else if (customMsg) {
+      setPetSpeech(customMsg);
+    }
+    renderPetSystem();
+  }
+
+  function setPetSpeech(text) {
+    const bubble = document.getElementById("pet-speech-bubble");
+    if (bubble) {
+      bubble.textContent = text;
+      bubble.style.animation = "none";
+      setTimeout(() => {
+        bubble.style.animation = "popIn 0.35s ease";
+      }, 10);
+    }
+  }
+
+  function renderPetSystem() {
+    const stageInfo = getPetStageInfo(petState.exp);
+    const cur = stageInfo.current;
+    const nxt = stageInfo.next;
+
+    const stageTagEl = document.getElementById("pet-stage-tag");
+    const nameBtnEl = document.getElementById("pet-name-btn");
+    const roomStageEl = document.getElementById("pet-room-stage");
+    const avatarEmojiEl = document.getElementById("pet-avatar-emoji");
+    const hatOverlayEl = document.getElementById("pet-hat-overlay");
+    const accOverlayEl = document.getElementById("pet-acc-overlay");
+    const decorBarEl = document.getElementById("pet-decor-bar");
+    const expTextEl = document.getElementById("pet-exp-text");
+    const expSubEl = document.getElementById("pet-exp-sub");
+    const expFillEl = document.getElementById("pet-exp-bar-fill");
+    const dailyGiftBtn = document.getElementById("pet-daily-gift-btn");
+    const shopPanel = document.getElementById("star-shop-panel");
+    const toggleShopBtn = document.getElementById("toggle-shop-btn");
+    const headerPetBtn = document.getElementById("header-pet-btn");
+
+    if (stageTagEl) stageTagEl.textContent = cur.title;
+    if (nameBtnEl) nameBtnEl.textContent = `🐾 ${petState.name} ✏️`;
+    if (headerPetBtn) {
+      headerPetBtn.innerHTML = `<span class="emoji-icon">${cur.emoji}</span> <span>내 펫·별상점</span>`;
+    }
+
+    if (roomStageEl) {
+      roomStageEl.className = `pet-room-stage ${petState.roomTheme || "theme-meadow"}`;
+    }
+
+    const colorObj = PET_COLORS[petState.colorIndex % PET_COLORS.length] || PET_COLORS[0];
+    if (avatarEmojiEl) {
+      avatarEmojiEl.textContent = cur.emoji;
+      avatarEmojiEl.style.filter = colorObj.filter;
+    }
+
+    if (hatOverlayEl) {
+      const hatItem = SHOP_CATALOG.accessories.find((x) => x.id === petState.equippedHat);
+      hatOverlayEl.textContent = hatItem ? hatItem.emoji : "";
+    }
+    if (accOverlayEl) {
+      const accItem = SHOP_CATALOG.accessories.find((x) => x.id === petState.equippedAcc);
+      accOverlayEl.textContent = accItem ? accItem.emoji : "";
+    }
+
+    if (decorBarEl) {
+      decorBarEl.innerHTML = "";
+      petState.activeDecors.forEach((decId) => {
+        const dItem = SHOP_CATALOG.decors.find((x) => x.id === decId);
+        if (dItem) {
+          const span = document.createElement("span");
+          span.className = "pet-decor-item";
+          span.title = dItem.name;
+          span.textContent = dItem.emoji;
+          decorBarEl.appendChild(span);
+        }
+      });
+    }
+
+    if (nxt) {
+      const spanExp = nxt.minExp - cur.minExp;
+      const gained = petState.exp - cur.minExp;
+      const pct = Math.min(100, Math.max(0, Math.round((gained / spanExp) * 100)));
+      if (expTextEl) expTextEl.textContent = `성장 경험치: ${petState.exp} EXP (다음 진화까지 ${nxt.minExp - petState.exp} EXP)`;
+      if (expSubEl) expSubEl.textContent = `${pct}%`;
+      if (expFillEl) expFillEl.style.width = `${pct}%`;
+    } else {
+      if (expTextEl) expTextEl.textContent = `🌟 최고 단계 달성! 총 ${petState.exp} EXP`;
+      if (expSubEl) expSubEl.textContent = `MAX`;
+      if (expFillEl) expFillEl.style.width = `100%`;
+    }
+
+    const todayIso = getTodayIsoString();
+    if (dailyGiftBtn) {
+      if (petState.lastDailyGiftDate === todayIso) {
+        dailyGiftBtn.textContent = "🎁 오늘 출석선물 완료";
+        dailyGiftBtn.classList.remove("reward-ready");
+        dailyGiftBtn.disabled = true;
+      } else {
+        dailyGiftBtn.textContent = "🎁 오늘 출석 별받기 (+3⭐)";
+        dailyGiftBtn.classList.add("reward-ready");
+        dailyGiftBtn.disabled = false;
+      }
+    }
+
+    if (shopPanel && toggleShopBtn) {
+      shopPanel.style.display = petState.shopOpen ? "block" : "none";
+      toggleShopBtn.textContent = petState.shopOpen ? "🛍️ 상점 닫기 ▲" : "🛍️ 별 상점 열기 ▼";
+    }
+
+    renderShopItems();
+  }
+
+  function renderShopItems() {
+    const grid = document.getElementById("shop-items-grid");
+    if (!grid) return;
+    grid.innerHTML = "";
+
+    document.querySelectorAll(".shop-tab-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.tab === currentShopTab);
+    });
+
+    const items = SHOP_CATALOG[currentShopTab] || [];
+    items.forEach((item) => {
+      const card = document.createElement("div");
+      card.className = "shop-item-card";
+
+      if (currentShopTab === "snacks") {
+        const canAfford = userStars >= item.cost;
+        card.innerHTML = `
+          <div class="shop-item-emoji">${item.emoji}</div>
+          <p class="shop-item-name"><strong>${item.name}</strong></p>
+          <p class="shop-item-desc">${item.desc}</p>
+          <button type="button" class="shop-buy-btn" ${canAfford ? "" : "disabled"}>
+            ⭐ ${item.cost}개로 먹이기
+          </button>
+        `;
+        const btn = card.querySelector("button");
+        btn.onclick = () => {
+          if (!SpendStars(item.cost)) return;
+          petState.feedCount = (petState.feedCount || 0) + 1;
+          playEffect("correct");
+          addPetExp(item.exp, `냠냠! ${item.emoji} ${item.name} 정말 맛있어요! (+${item.exp} EXP)`);
+        };
+      } else if (currentShopTab === "accessories") {
+        const owned = petState.ownedItems.includes(item.id);
+        const isEquipped =
+          (item.slot === "hat" && petState.equippedHat === item.id) ||
+          (item.slot === "acc" && petState.equippedAcc === item.id);
+
+        if (isEquipped) card.classList.add("equipped");
+        else if (owned) card.classList.add("owned");
+
+        let btnText = `⭐ ${item.cost}개 구매`;
+        let btnClass = "shop-buy-btn";
+        let disabled = !owned && userStars < item.cost;
+
+        if (isEquipped) {
+          btnText = "✔️ 장착 중 (해제)";
+          btnClass = "shop-buy-btn equipped-mode";
+          disabled = false;
+        } else if (owned) {
+          btnText = "착용하기";
+          btnClass = "shop-buy-btn equip-mode";
+          disabled = false;
+        }
+
+        card.innerHTML = `
+          <div class="shop-item-emoji">${item.emoji}</div>
+          <p class="shop-item-name"><strong>${item.name}</strong></p>
+          <p class="shop-item-desc">${item.desc}</p>
+          <button type="button" class="${btnClass}" ${disabled ? "disabled" : ""}>${btnText}</button>
+        `;
+        card.querySelector("button").onclick = () => {
+          if (!owned) {
+            if (!SpendStars(item.cost)) return;
+            petState.ownedItems.push(item.id);
+            playEffect("correct");
+          }
+          if (item.slot === "hat") {
+            petState.equippedHat = petState.equippedHat === item.id ? null : item.id;
+          } else {
+            petState.equippedAcc = petState.equippedAcc === item.id ? null : item.id;
+          }
+          savePetState();
+          setPetSpeech(`짠! ${item.emoji} ${item.name} 어때요? 잘 어울리나요?`);
+          renderPetSystem();
+        };
+      } else if (currentShopTab === "decors") {
+        const owned = petState.ownedItems.includes(item.id);
+        const placed = petState.activeDecors.includes(item.id);
+
+        if (placed) card.classList.add("equipped");
+        else if (owned) card.classList.add("owned");
+
+        let btnText = `⭐ ${item.cost}개 구매`;
+        let btnClass = "shop-buy-btn";
+        let disabled = !owned && userStars < item.cost;
+
+        if (placed) {
+          btnText = "✔️ 배치됨 (보관)";
+          btnClass = "shop-buy-btn equipped-mode";
+          disabled = false;
+        } else if (owned) {
+          btnText = "방에 놓기";
+          btnClass = "shop-buy-btn equip-mode";
+          disabled = false;
+        }
+
+        card.innerHTML = `
+          <div class="shop-item-emoji">${item.emoji}</div>
+          <p class="shop-item-name"><strong>${item.name}</strong></p>
+          <p class="shop-item-desc">${item.desc}</p>
+          <button type="button" class="${btnClass}" ${disabled ? "disabled" : ""}>${btnText}</button>
+        `;
+        card.querySelector("button").onclick = () => {
+          if (!owned) {
+            if (!SpendStars(item.cost)) return;
+            petState.ownedItems.push(item.id);
+            playEffect("correct");
+          }
+          if (petState.activeDecors.includes(item.id)) {
+            petState.activeDecors = petState.activeDecors.filter((x) => x !== item.id);
+          } else {
+            petState.activeDecors.push(item.id);
+          }
+          savePetState();
+          setPetSpeech(`우와! ${item.emoji} ${item.name} 덕분에 방이 더 멋져졌어요!`);
+          renderPetSystem();
+        };
+      } else if (currentShopTab === "themes") {
+        const owned = petState.ownedItems.includes(item.id);
+        const active = petState.roomTheme === item.id;
+
+        if (active) card.classList.add("equipped");
+        else if (owned) card.classList.add("owned");
+
+        let btnText = item.cost === 0 ? "무료" : `⭐ ${item.cost}개 구매`;
+        let btnClass = "shop-buy-btn";
+        let disabled = !owned && userStars < item.cost;
+
+        if (active) {
+          btnText = "✔️ 적용 중";
+          btnClass = "shop-buy-btn equipped-mode";
+          disabled = true;
+        } else if (owned) {
+          btnText = "배경 적용하기";
+          btnClass = "shop-buy-btn equip-mode";
+          disabled = false;
+        }
+
+        card.innerHTML = `
+          <div class="shop-item-emoji">${item.emoji}</div>
+          <p class="shop-item-name"><strong>${item.name}</strong></p>
+          <p class="shop-item-desc">${item.desc}</p>
+          <button type="button" class="${btnClass}" ${disabled ? "disabled" : ""}>${btnText}</button>
+        `;
+        card.querySelector("button").onclick = () => {
+          if (!owned) {
+            if (!SpendStars(item.cost)) return;
+            petState.ownedItems.push(item.id);
+            playEffect("correct");
+          }
+          petState.roomTheme = item.id;
+          savePetState();
+          setPetSpeech(`이야! ${item.emoji} ${item.name} 테마로 방 분위기가 바뀌었어요!`);
+          renderPetSystem();
+        };
+      }
+
+      grid.appendChild(card);
+    });
+  }
+
+  function setupPetEvents() {
+    const avatarWrap = document.getElementById("pet-avatar-wrap");
+    const nameBtn = document.getElementById("pet-name-btn");
+    const dailyGiftBtn = document.getElementById("pet-daily-gift-btn");
+    const toggleShopBtn = document.getElementById("toggle-shop-btn");
+    const colorBtn = document.getElementById("pet-color-btn");
+    const headerPetBtn = document.getElementById("header-pet-btn");
+    const petZoneCard = document.getElementById("pet-zone-card");
+
+    if (headerPetBtn && petZoneCard) {
+      headerPetBtn.onclick = () => {
+        petState.shopOpen = true;
+        savePetState();
+        renderPetSystem();
+        petZoneCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+    }
+
+    if (avatarWrap) {
+      avatarWrap.onclick = () => {
+        const curStage = getPetStageInfo(petState.exp).current;
+        const randomQuote = curStage.quotes[Math.floor(Math.random() * curStage.quotes.length)];
+        playEffect("correct");
+        setPetSpeech(`💕 "${randomQuote}" (쓰담쓰담 +1 EXP)`);
+        addPetExp(1);
+      };
+    }
+
+    if (nameBtn) {
+      nameBtn.onclick = () => {
+        const nextName = window.prompt("펫의 새 이름을 지어 주세요 (2~10자):", petState.name);
+        if (nextName && nextName.trim()) {
+          petState.name = nextName.trim().slice(0, 12);
+          savePetState();
+          setPetSpeech(`좋아요! 이제 내 이름은 '${petState.name}'이에요!`);
+          renderPetSystem();
+        }
+      };
+    }
+
+    if (dailyGiftBtn) {
+      dailyGiftBtn.onclick = () => {
+        const todayIso = getTodayIsoString();
+        if (petState.lastDailyGiftDate === todayIso) return;
+        petState.lastDailyGiftDate = todayIso;
+        savePetState();
+        addStars(3);
+        addPetExp(5, "🎁 오늘의 출석 선물로 ⭐ 3개와 +5 EXP를 받았어요!");
+        playEffect("complete");
+        renderPetSystem();
+      };
+    }
+
+    if (toggleShopBtn) {
+      toggleShopBtn.onclick = () => {
+        petState.shopOpen = !petState.shopOpen;
+        savePetState();
+        renderPetSystem();
+      };
+    }
+
+    if (colorBtn) {
+      colorBtn.onclick = () => {
+        if (userStars < 2) {
+          setPetSpeech("🎨 신비한 색깔 물약은 ⭐ 2개가 필요해요! 문장을 연습해 별을 모아 보세요.");
+          playEffect("wrong");
+          return;
+        }
+        SpendStars(2);
+        petState.colorIndex = ((petState.colorIndex || 0) + 1) % PET_COLORS.length;
+        const cName = PET_COLORS[petState.colorIndex].name;
+        savePetState();
+        playEffect("correct");
+        setPetSpeech(`✨ 반짝! [${cName}] 색깔로 변신했어요!`);
+        renderPetSystem();
+      };
+    }
+
+    document.querySelectorAll(".shop-tab-btn").forEach((btn) => {
+      btn.onclick = () => {
+        currentShopTab = btn.dataset.tab || "snacks";
+        renderShopItems();
+      };
+    });
+  }
+
   function initApp() {
     updateScoreboard();
+    setupPetEvents();
+    renderPetSystem();
     currentLessonIndex = getStartingLessonIndex();
     displayedWeekIndex = Math.floor(currentLessonIndex / DAYS_PER_WEEK);
     startLessonFlow(false);
