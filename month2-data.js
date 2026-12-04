@@ -3,7 +3,7 @@ window.COURSE_DATA = {
   "courseId": "month2",
   "courseName": "2개월차",
   "patternName": "I want",
-  "nextCourseUrl": null,
+  "nextCourseUrl": "month3.html",
   "basicExample": "She wants to read.",
   "advancedExample": "Where did she want to read the book yesterday?",
   "lessons": [
@@ -39,7 +39,8 @@ window.COURSE_DATA = {
           "distractors": []
         }
       ],
-      "advancedSentences": []
+      "advancedSentences": [],
+      "shortTopic": "I want 음식"
     },
     {
       "day": 2,
@@ -73,7 +74,8 @@ window.COURSE_DATA = {
           "distractors": []
         }
       ],
-      "advancedSentences": []
+      "advancedSentences": [],
+      "shortTopic": "원하는 물건"
     },
     {
       "day": 3,
@@ -107,7 +109,8 @@ window.COURSE_DATA = {
           "distractors": []
         }
       ],
-      "advancedSentences": []
+      "advancedSentences": [],
+      "shortTopic": "want to 동사"
     },
     {
       "day": 4,
@@ -195,7 +198,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "활동+대상"
     },
     {
       "day": 5,
@@ -283,7 +287,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "go to 장소"
     },
     {
       "day": 6,
@@ -371,7 +376,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "with 사람"
     },
     {
       "day": 7,
@@ -459,7 +465,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "시간 붙이기"
     },
     {
       "day": 8,
@@ -547,7 +554,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "Do you want?"
     },
     {
       "day": 9,
@@ -635,7 +643,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "want to 질문"
     },
     {
       "day": 10,
@@ -723,7 +732,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "Yes/No 대답"
     },
     {
       "day": 11,
@@ -811,7 +821,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "don't want"
     },
     {
       "day": 12,
@@ -899,7 +910,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "don't want to"
     },
     {
       "day": 13,
@@ -987,7 +999,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "주어 바꾸기"
     },
     {
       "day": 14,
@@ -1075,7 +1088,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "He/She wants"
     },
     {
       "day": 15,
@@ -1163,7 +1177,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "Does 질문"
     },
     {
       "day": 16,
@@ -1251,7 +1266,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "doesn't 부정"
     },
     {
       "day": 17,
@@ -1339,7 +1355,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "really 강조"
     },
     {
       "day": 18,
@@ -1427,7 +1444,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "also 추가"
     },
     {
       "day": 19,
@@ -1515,7 +1533,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "because 이유"
     },
     {
       "day": 20,
@@ -1603,7 +1622,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "and / but"
     },
     {
       "day": 21,
@@ -1691,7 +1711,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "What 질문"
     },
     {
       "day": 22,
@@ -1779,7 +1800,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "What does?"
     },
     {
       "day": 23,
@@ -1867,7 +1889,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "Where 질문"
     },
     {
       "day": 24,
@@ -1955,7 +1978,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "Who / When"
     },
     {
       "day": 25,
@@ -2061,7 +2085,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "would like"
     },
     {
       "day": 26,
@@ -2149,7 +2174,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "과거 wanted"
     },
     {
       "day": 27,
@@ -2265,7 +2291,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "Did/didn't"
     },
     {
       "day": 28,
@@ -2388,7 +2415,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "복습1 현재"
     },
     {
       "day": 29,
@@ -2511,7 +2539,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "복습2 과거"
     },
     {
       "day": 30,
@@ -2634,7 +2663,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "2개월 종합"
     }
   ]
 };

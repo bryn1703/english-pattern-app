@@ -39,7 +39,8 @@ window.COURSE_DATA = {
           "distractors": []
         }
       ],
-      "advancedSentences": []
+      "advancedSentences": [],
+      "shortTopic": "I like 음식"
     },
     {
       "day": 2,
@@ -73,7 +74,8 @@ window.COURSE_DATA = {
           "distractors": []
         }
       ],
-      "advancedSentences": []
+      "advancedSentences": [],
+      "shortTopic": "동물·사물"
     },
     {
       "day": 3,
@@ -107,7 +109,8 @@ window.COURSE_DATA = {
           "distractors": []
         }
       ],
-      "advancedSentences": []
+      "advancedSentences": [],
+      "shortTopic": "활동 -ing"
     },
     {
       "day": 4,
@@ -195,7 +198,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "활동+대상"
     },
     {
       "day": 5,
@@ -283,7 +287,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "장소 붙이기"
     },
     {
       "day": 6,
@@ -371,7 +376,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "with 사람"
     },
     {
       "day": 7,
@@ -459,7 +465,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "시간 붙이기"
     },
     {
       "day": 8,
@@ -547,7 +554,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "Do you like?"
     },
     {
       "day": 9,
@@ -635,7 +643,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "Yes/No 대답"
     },
     {
       "day": 10,
@@ -723,7 +732,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "don't like"
     },
     {
       "day": 11,
@@ -811,7 +821,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "주어 바꾸기"
     },
     {
       "day": 12,
@@ -899,7 +910,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "He/She likes"
     },
     {
       "day": 13,
@@ -987,7 +999,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "Does 질문"
     },
     {
       "day": 14,
@@ -1075,7 +1088,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "doesn't 부정"
     },
     {
       "day": 15,
@@ -1163,7 +1177,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "really 강조"
     },
     {
       "day": 16,
@@ -1251,7 +1266,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "also 추가"
     },
     {
       "day": 17,
@@ -1339,7 +1355,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "because 이유"
     },
     {
       "day": 18,
@@ -1427,7 +1444,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "but 반대"
     },
     {
       "day": 19,
@@ -1515,7 +1533,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "A and B"
     },
     {
       "day": 20,
@@ -1603,7 +1622,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "better than"
     },
     {
       "day": 21,
@@ -1691,7 +1711,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "What 질문"
     },
     {
       "day": 22,
@@ -1779,7 +1800,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "What does?"
     },
     {
       "day": 23,
@@ -1867,7 +1889,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "빈도부사 1"
     },
     {
       "day": 24,
@@ -1955,7 +1978,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "빈도부사 2"
     },
     {
       "day": 25,
@@ -2043,7 +2067,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "How often?"
     },
     {
       "day": 26,
@@ -2131,7 +2156,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "과거 liked"
     },
     {
       "day": 27,
@@ -2247,7 +2273,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "Did/didn't"
     },
     {
       "day": 28,
@@ -2370,7 +2397,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "복습1 현재"
     },
     {
       "day": 29,
@@ -2497,7 +2525,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "복습2 과거"
     },
     {
       "day": 30,
@@ -2625,7 +2654,8 @@ window.COURSE_DATA = {
             "Where"
           ]
         }
-      ]
+      ],
+      "shortTopic": "1개월 종합"
     }
   ]
 };

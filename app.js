@@ -20,6 +20,7 @@
   const PROGRESS_KEY_V3 = `english-pattern-${courseId}-progress-v3`;
   const LEGACY_KEY = `english-pattern-${courseId}-completed-days`;
   const STARS_KEY = "english-pattern-total-stars";
+  const PET_STATE_KEY = "english-pattern-pet-game-v1";
 
   // DOM Elements
   const starCountEl = document.getElementById("star-count");
@@ -50,6 +51,7 @@
 
   const listenStatEl = document.getElementById("listen-stat");
   const quizStatEl = document.getElementById("quiz-stat");
+  const writingStatEl = document.getElementById("writing-stat");
   const dailyProgressBar = document.getElementById("daily-progress-bar");
   const dailyProgressText = document.getElementById("daily-progress-text");
 
@@ -60,6 +62,7 @@
 
   const listenBtn = document.getElementById("listen-button");
   const statusEl = document.getElementById("status");
+  const quizSentencePills = document.getElementById("quiz-sentence-pills");
   const quizKoreanPrompt = document.getElementById("quiz-korean-prompt");
   const answerZone = document.getElementById("answer-zone");
   const wordBank = document.getElementById("word-bank");
@@ -67,6 +70,15 @@
   const resetQuizBtn = document.getElementById("reset-quiz-button");
   const checkAnswerBtn = document.getElementById("check-answer-button");
   const quizFeedback = document.getElementById("quiz-feedback");
+
+  // Writing DOM Elements
+  const writingPatternText = document.getElementById("writing-pattern-text");
+  const writingExampleText = document.getElementById("writing-example-text");
+  const writingInput = document.getElementById("writing-input");
+  const checkWritingBtn = document.getElementById("check-writing-btn");
+  const listenWritingBtn = document.getElementById("listen-writing-btn");
+  const grammarFeedbackBox = document.getElementById("grammar-feedback-box");
+  const savedWritingList = document.getElementById("saved-writing-list");
 
   const completionReqs = document.getElementById("completion-reqs");
   const completeLessonBtn = document.getElementById("complete-lesson-button");
@@ -122,6 +134,7 @@
   let displayedWeekIndex = Math.floor(currentLessonIndex / DAYS_PER_WEEK);
   let showAllDays = false;
   let currentSentenceIndex = 0;
+  let currentStep = 1; // 1: 듣기, 2: 퀴즈, 3: 라이팅, 4: 완료
 
   let isReviewMode = false;
   let reviewSentences = [];
@@ -130,6 +143,7 @@
   let shuffledBlocks = [];
   let selectedBlockIds = [];
   let answerHidden = false;
+  let quizCombo = 0;
 
   // === Storage & Migration ===
   function createDefaultProgress() {
@@ -165,7 +179,6 @@
       });
     }
 
-    // Legacy completed days without a saved date get a default date so they immediately display
     const todayIso = getTodayIsoString();
     clean.completedDays.forEach((d) => {
       if (!clean.completedDates[d]) {
@@ -212,7 +225,10 @@
         };
         clean.lessons[dayKey] = {
           listened: normalizeIndices(rec.listened),
-          solved: normalizeIndices(rec.solved)
+          solved: normalizeIndices(rec.solved),
+          writings: Array.isArray(rec.writings)
+            ? rec.writings.filter((s) => typeof s === "string" && s.trim())
+            : []
         };
       });
     }
@@ -264,7 +280,7 @@
 
   function getLessonRecord(day) {
     if (!progress.lessons[day]) {
-      progress.lessons[day] = { listened: [], solved: [] };
+      progress.lessons[day] = { listened: [], solved: [], writings: [] };
     }
     if (!Array.isArray(progress.lessons[day].listened)) {
       progress.lessons[day].listened = [];
@@ -272,11 +288,32 @@
     if (!Array.isArray(progress.lessons[day].solved)) {
       progress.lessons[day].solved = [];
     }
+    if (!Array.isArray(progress.lessons[day].writings)) {
+      progress.lessons[day].writings = [];
+    }
     return progress.lessons[day];
+  }
+
+  function getMonth2CompletedCount() {
+    try {
+      const m2 = JSON.parse(
+        localStorage.getItem("english-pattern-month2-progress-v4") || "null"
+      );
+      if (m2 && Array.isArray(m2.completedDays)) {
+        return m2.completedDays.length;
+      }
+    } catch (e) {}
+    return 0;
+  }
+
+  function isCharacterSwitchUnlocked() {
+    if (courseId === "month3" || courseId === "month4") return true;
+    return getMonth2CompletedCount() >= 30;
   }
 
   // === Gamification (Stars, Level Badge, Sound, Confetti) ===
   function getLevelTitle(stars) {
+    if (stars >= 220) return "🏆 문법 그랜드마스터";
     if (stars >= 150) return "👑 영어 마스터";
     if (stars >= 90) return "🦄 패턴 마법사";
     if (stars >= 45) return "🐬 영어 모험가";
@@ -288,7 +325,9 @@
     if (starCountEl) starCountEl.textContent = String(userStars);
     if (levelBadgeEl) levelBadgeEl.textContent = getLevelTitle(userStars);
     if (typeof renderShopItems === "function") {
-      try { renderShopItems(); } catch (e) {}
+      try {
+        renderShopItems();
+      } catch (e) {}
     }
   }
 
@@ -338,6 +377,8 @@
         tone(659.25, 0.12, 0.12);
         tone(783.99, 0.24, 0.12);
         tone(1046.5, 0.36, 0.35);
+      } else if (type === "tap") {
+        tone(620, 0, 0.09, 0.05);
       }
     } catch (e) {}
   }
@@ -365,45 +406,45 @@
     if (s.includes("pizza")) return "🍕";
     if (s.includes("strawberr")) return "🍓";
     if (s.includes("banana")) return "🍌";
-    if (s.includes("orange")) return "🍊";
+    if (s.includes("orange") || s.includes("lemon")) return "🍊";
     if (s.includes("juice")) return "🧃";
     if (s.includes("water")) return "💧";
     if (s.includes("milk")) return "🥛";
-    if (s.includes("cookie")) return "🍪";
-    if (s.includes("lunch") || s.includes("dinner") || s.includes("food") || s.includes("eat")) return "🍽️";
-    if (s.includes("cat")) return "🐱";
-    if (s.includes("dog")) return "🐶";
-    if (s.includes("bird")) return "🐦";
+    if (s.includes("cookie") || s.includes("cake") || s.includes("candy")) return "🍪";
+    if (s.includes("lunch") || s.includes("dinner") || s.includes("breakfast") || s.includes("food") || s.includes("eat") || s.includes("ate")) return "🍽️";
+    if (s.includes("cat") || s.includes("lion") || s.includes("cheetah")) return "🐱";
+    if (s.includes("dog") || s.includes("puppy")) return "🐶";
+    if (s.includes("bird") || s.includes("giraffe") || s.includes("mouse") || s.includes("zoo")) return "🐾";
     if (s.includes("spider")) return "🕷️";
-    if (s.includes("animal")) return "🐾";
     if (s.includes("soccer")) return "⚽";
     if (s.includes("baseball")) return "⚾";
-    if (s.includes("sport")) return "🏅";
-    if (s.includes("swim") || s.includes("pool") || s.includes("beach")) return "🏊";
+    if (s.includes("sport") || s.includes("win") || s.includes("won")) return "🏅";
+    if (s.includes("swim") || s.includes("swam") || s.includes("pool") || s.includes("beach")) return "🏊";
     if (s.includes("bike")) return "🚲";
-    if (s.includes("run")) return "🏃";
-    if (s.includes("draw") || s.includes("picture")) return "🎨";
+    if (s.includes("run") || s.includes("ran") || s.includes("fast")) return "🏃";
+    if (s.includes("draw") || s.includes("picture") || s.includes("paint")) return "🎨";
     if (s.includes("dance")) return "💃";
-    if (s.includes("sing") || s.includes("music") || s.includes("song")) return "🎵";
+    if (s.includes("sing") || s.includes("sang") || s.includes("music") || s.includes("song") || s.includes("piano")) return "🎵";
     if (s.includes("movie") || s.includes("cartoon") || s.includes("tv")) return "🎬";
-    if (s.includes("game")) return "🎮";
-    if (s.includes("cook")) return "👩‍🍳";
+    if (s.includes("game") || s.includes("puzzle")) return "🎮";
+    if (s.includes("cook") || s.includes("bake")) return "👩‍🍳";
     if (s.includes("clean")) return "🧹";
-    if (s.includes("book") || s.includes("read") || s.includes("library")) return "📚";
-    if (s.includes("pencil") || s.includes("notebook") || s.includes("write")) return "✏️";
-    if (s.includes("backpack") || s.includes("bag")) return "🎒";
-    if (s.includes("shoe")) return "👟";
-    if (s.includes("park") || s.includes("outside") || s.includes("walk")) return "🌳";
-    if (s.includes("school") || s.includes("class") || s.includes("english")) return "🏫";
-    if (s.includes("home") || s.includes("room") || s.includes("bed")) return "🏠";
-    if (s.includes("camp")) return "⛺";
-    if (s.includes("rain")) return "🌧️";
-    if (s.includes("snow") || s.includes("winter")) return "⛄";
-    if (s.includes("summer") || s.includes("sunny")) return "☀️";
-    if (s.includes("spring") || s.includes("flower")) return "🌸";
+    if (s.includes("book") || s.includes("read") || s.includes("library") || s.includes("study")) return "📚";
+    if (s.includes("pencil") || s.includes("notebook") || s.includes("write") || s.includes("wrote")) return "✏️";
+    if (s.includes("backpack") || s.includes("bag") || s.includes("box")) return "🎒";
+    if (s.includes("shoe") || s.includes("coat") || s.includes("dress")) return "👟";
+    if (s.includes("park") || s.includes("outside") || s.includes("walk") || s.includes("mountain")) return "🌳";
+    if (s.includes("school") || s.includes("class") || s.includes("english") || s.includes("math")) return "🏫";
+    if (s.includes("home") || s.includes("room") || s.includes("bed") || s.includes("window")) return "🏠";
+    if (s.includes("camp") || s.includes("museum") || s.includes("bus") || s.includes("car")) return "⛺";
+    if (s.includes("rain") || s.includes("storm") || s.includes("umbrella")) return "🌧️";
+    if (s.includes("snow") || s.includes("winter") || s.includes("cold")) return "⛄";
+    if (s.includes("summer") || s.includes("sunny") || s.includes("hot")) return "☀️";
+    if (s.includes("spring") || s.includes("flower") || s.includes("rose")) return "🌸";
     if (s.includes("birthday") || s.includes("present") || s.includes("gift") || s.includes("party")) return "🎁";
     if (s.includes("friend") || s.includes("together") || s.includes("play")) return "🤝";
-    if (s.includes("sleep") || s.includes("early")) return "😴";
+    if (s.includes("sleep") || s.includes("tired") || s.includes("rest")) return "😴";
+    if (s.includes("happy") || s.includes("smile") || s.includes("laugh") || s.includes("proud")) return "😊";
     if (s.includes("help")) return "💛";
     return "🌟";
   }
@@ -460,6 +501,37 @@
     };
   }
 
+  // === Stepper Wizard Control (4 Compact Steps) ===
+  function setActiveStep(stepNum, shouldScroll = false) {
+    currentStep = Math.max(1, Math.min(4, stepNum));
+    document.querySelectorAll(".step-panel").forEach((panel) => {
+      const pStep = parseInt(panel.dataset.step, 10);
+      panel.classList.toggle("hidden", pStep !== currentStep);
+    });
+    document.querySelectorAll(".step-tab-btn").forEach((btn) => {
+      const bStep = parseInt(btn.dataset.step, 10);
+      btn.classList.toggle("active", bStep === currentStep);
+    });
+    if (shouldScroll && lessonCard) {
+      lessonCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  function setupStepperEvents() {
+    document.querySelectorAll(".step-tab-btn").forEach((btn) => {
+      btn.onclick = () => {
+        const target = parseInt(btn.dataset.step, 10);
+        if (!Number.isNaN(target)) setActiveStep(target, false);
+      };
+    });
+    document.querySelectorAll("[data-goto-step]").forEach((btn) => {
+      btn.onclick = () => {
+        const target = parseInt(btn.dataset.gotoStep, 10);
+        if (!Number.isNaN(target)) setActiveStep(target, true);
+      };
+    });
+  }
+
   // === Weekly Menu & Completed Dates UI ===
   function getActiveWeekIndex() {
     const activeDayIndex = getStartingLessonIndex();
@@ -481,7 +553,6 @@
       ? TOTAL_DAYS
       : Math.min(TOTAL_DAYS, (displayedWeekIndex + 1) * DAYS_PER_WEEK);
 
-    // Count completed in this range
     let completedInRange = 0;
     for (let d = weekStartDay; d <= weekEndDay; d++) {
       if (isDayCompleted(d)) completedInRange++;
@@ -561,10 +632,18 @@
         btn.classList.add("selected");
       }
 
+      const lessonObj = allLessons.find((l) => l.day === day);
+      const shortTopic = (lessonObj && lessonObj.shortTopic) ? lessonObj.shortTopic : (lessonObj ? lessonObj.title.slice(0, 8) : "");
+      const compactState = completed
+        ? `✅ ${savedDate ? formatShortDate(savedDate) : "완료"}`
+        : day === nextIncompleteDay
+        ? "🔥 오늘"
+        : "🔒 대기";
+
       btn.innerHTML = `
         <span class="day-num">${day}일차</span>
-        <span class="day-state">${stateText}</span>
-        <span class="day-date">${dateText}</span>
+        <span class="day-topic">${shortTopic}</span>
+        <span class="day-state">${compactState}</span>
       `;
 
       if (unlocked) {
@@ -580,7 +659,18 @@
       dayMenu.appendChild(btn);
     }
 
+    renderTodayTopicBanner();
     renderCompletedSummary();
+  }
+
+  function renderTodayTopicBanner() {
+    const bannerTextEl = document.getElementById('today-topic-text');
+    const bannerFocusEl = document.getElementById('today-topic-focus');
+    if (!bannerTextEl || !bannerFocusEl) return;
+    const curDay = currentLessonIndex + 1;
+    const data = getLessonData(curDay);
+    bannerTextEl.textContent = `${data.day}일차 · ${data.title}`;
+    bannerFocusEl.textContent = `핵심: ${data.focus}`;
   }
 
   function renderCompletedSummary() {
@@ -648,14 +738,13 @@
     };
   }
 
-  // Allow editing completion date when clicking the completed date badge
   if (completedDateBadge) {
     completedDateBadge.onclick = () => {
       const day = currentLessonIndex + 1;
       if (!isDayCompleted(day)) return;
       const currentIso = progress.completedDates[day] || getTodayIsoString();
       const input = window.prompt(
-        `${day}일차 완료 날짜를 입력해 주세요 (예: 2026-10-18):`,
+        `${day}일차 완료 날짜를 입력해 주세요 (예: 2026-12-04):`,
         currentIso
       );
       if (input && /^\d{4}-\d{2}-\d{2}$/.test(input.trim())) {
@@ -727,7 +816,7 @@
     if (stageStartDay === 4) {
       titleEl.textContent = "🌟 4일차부터 더 복잡한 문장을 배워 볼까요?";
       descEl.textContent =
-        "심화 난이도를 선택하면 시제 변형(현재·과거), 질문·부정문, when·where 같은 표현이 함께 나옵니다. 4~7일차 동안 유지됩니다.";
+        "심화 난이도를 선택하면 시제 변형, 질문·부정문, 긴 문장이 함께 나옵니다. 4~7일차 동안 유지됩니다.";
       basicBtn.textContent = "아니요, 현재 난이도 유지";
       advBtn.textContent = "네, 심화 난이도로 학습 🔥";
     } else {
@@ -735,13 +824,13 @@
       if (prevDiff === "advanced") {
         titleEl.textContent = "🌟 8일차부터도 지금 레벨의 문제를 계속 풀까요?";
         descEl.textContent =
-          "심화 난이도를 유지하면 시제 변형과 when·where 등이 포함된 문장을 계속 연습합니다.";
+          "심화 난이도를 유지하면 더 길고 자연스러운 확장 문장을 계속 연습합니다.";
         basicBtn.textContent = "기본 난이도로 낮추기";
         advBtn.textContent = "네, 지금 심화 레벨 유지 🔥";
       } else {
         titleEl.textContent = "🌟 8일차부터는 더 복잡한 문장에 도전해 볼까요?";
         descEl.textContent =
-          "심화 난이도로 바꾸면 과거형과 의문사(when, where 등)가 들어간 문장을 연습할 수 있어요.";
+          "심화 난이도로 바꾸면 긴 문장과 다양한 시제·의문사가 들어간 표현을 연습할 수 있어요.";
         basicBtn.textContent = "아니요, 현재 난이도 유지";
         advBtn.textContent = "네, 심화 난이도로 변경 🔥";
       }
@@ -781,7 +870,7 @@
     startLessonFlow(true);
   }
 
-  // === Review Mode (Card News Style) ===
+  // === Review Mode ===
   function startReviewMode(day, sentences, shouldScroll) {
     isReviewMode = true;
     reviewSentences = sentences;
@@ -808,7 +897,7 @@
       reviewCard.style.display = "none";
       showMainLesson(true);
       statusEl.textContent =
-        "👏 어제 문장 복습을 마쳤어요! 이제 오늘 학습을 시작해 볼까요?";
+        "👏 어제 문장 복습을 마쳤어요! 이제 1단계 듣기 연습부터 시작해 볼까요?";
       return;
     }
 
@@ -874,8 +963,9 @@
 
     currentSentenceIndex = 0;
     const day = currentLessonIndex + 1;
-    answerHidden = day >= 28;
+    answerHidden = day >= 27;
 
+    setActiveStep(1, false);
     renderFullLesson(true);
     if (shouldScroll) {
       lessonCard.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -931,9 +1021,11 @@
     createDayMenu();
     updateProgressUI(data, record);
     createSentenceButtons(data, record);
+    renderQuizSentencePills(data, record);
     if (rebuildQuiz) {
       createQuiz(currentSentence);
     }
+    renderWritingSection(data, record);
     updateAnswerVisibility();
     updateCompletionArea(data, record);
     updateNavigationButtons();
@@ -947,22 +1039,49 @@
     const solvedCount = record.solved.filter(
       (i) => i >= 0 && i < totalSentences
     ).length;
-    const totalCompleted = listenedCount + solvedCount;
-    const maxTotal = totalSentences * 2;
+    const writingCount = (record.writings || []).length;
+    const writingDone = writingCount >= 1 ? 1 : 0;
+
+    const totalCompleted = listenedCount + solvedCount + writingDone;
+    const maxTotal = totalSentences * 2 + 1;
     const pct = Math.min(100, Math.round((totalCompleted / maxTotal) * 100));
 
     if (listenStatEl) {
-      listenStatEl.textContent = `🔊 듣기: ${listenedCount} / ${totalSentences}`;
+      listenStatEl.textContent = `🔊 듣기: ${listenedCount}/${totalSentences}`;
       listenStatEl.classList.toggle("done", listenedCount === totalSentences);
     }
     if (quizStatEl) {
-      quizStatEl.textContent = `🧩 퀴즈: ${solvedCount} / ${totalSentences}`;
+      quizStatEl.textContent = `🧩 퀴즈: ${solvedCount}/${totalSentences}`;
       quizStatEl.classList.toggle("done", solvedCount === totalSentences);
+    }
+    if (writingStatEl) {
+      writingStatEl.textContent = `✍️ 라이팅: ${writingDone}/1`;
+      writingStatEl.classList.toggle("done", writingDone === 1);
     }
     if (dailyProgressBar) dailyProgressBar.style.width = pct + "%";
     if (dailyProgressText) {
       dailyProgressText.textContent = `달성률 ${pct}% (${totalCompleted}/${maxTotal})`;
     }
+
+    // Update stepper tab statuses
+    const s1 = document.getElementById("step-status-1");
+    const s2 = document.getElementById("step-status-2");
+    const s3 = document.getElementById("step-status-3");
+    const s4 = document.getElementById("step-status-4");
+    const tab1 = document.querySelector('.step-tab-btn[data-step="1"]');
+    const tab2 = document.querySelector('.step-tab-btn[data-step="2"]');
+    const tab3 = document.querySelector('.step-tab-btn[data-step="3"]');
+    const tab4 = document.querySelector('.step-tab-btn[data-step="4"]');
+
+    if (s1) s1.textContent = `${listenedCount}/${totalSentences}`;
+    if (s2) s2.textContent = `${solvedCount}/${totalSentences}`;
+    if (s3) s3.textContent = writingDone ? "완료 ✅" : "0/1";
+    if (s4) s4.textContent = isDayCompleted(data.day) ? "완료 ⭐" : `${pct}%`;
+
+    if (tab1) tab1.classList.toggle("step-done", listenedCount === totalSentences);
+    if (tab2) tab2.classList.toggle("step-done", solvedCount === totalSentences);
+    if (tab3) tab3.classList.toggle("step-done", writingDone === 1);
+    if (tab4) tab4.classList.toggle("step-done", isDayCompleted(data.day));
   }
 
   function createSentenceButtons(data, record) {
@@ -998,7 +1117,7 @@
         if ("speechSynthesis" in window) window.speechSynthesis.cancel();
         currentSentenceIndex = idx;
         const currentDay = currentLessonIndex + 1;
-        answerHidden = currentDay >= 28;
+        answerHidden = currentDay >= 27;
         statusEl.textContent = `${idx + 1}번 문장을 선택했어요.`;
         renderFullLesson(true);
       };
@@ -1006,7 +1125,26 @@
     });
   }
 
-  // === Audio (Wait for end event, do NOT reset quiz) ===
+  function renderQuizSentencePills(data, record) {
+    if (!quizSentencePills) return;
+    quizSentencePills.innerHTML = "";
+    data.sentences.forEach((sen, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "quiz-pill-btn";
+      const solved = record.solved.includes(idx);
+      if (idx === currentSentenceIndex) btn.classList.add("active");
+      if (solved) btn.classList.add("solved");
+      btn.textContent = solved ? `${idx + 1}번 ✅` : `${idx + 1}번`;
+      btn.onclick = () => {
+        currentSentenceIndex = idx;
+        renderFullLesson(true);
+      };
+      quizSentencePills.appendChild(btn);
+    });
+  }
+
+  // === Audio (Step 1) ===
   listenBtn.onclick = () => {
     const data = getLessonData(currentLessonIndex + 1);
     const sen = data.sentences[currentSentenceIndex];
@@ -1018,6 +1156,7 @@
       if (!record.listened.includes(currentSentenceIndex)) {
         record.listened.push(currentSentenceIndex);
         addStars(1);
+        addPetExp(2, "🔊 영어 문장을 들어서 펫이 +2 EXP 자랐어요!");
         saveProgress();
         updateProgressUI(data, record);
         createSentenceButtons(data, record);
@@ -1029,7 +1168,7 @@
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(sen.english);
     u.lang = "en-US";
-    u.rate = 0.75;
+    u.rate = 0.76;
     u.onstart = () => {
       statusEl.textContent = "🔊 영어 문장을 끝까지 듣고 있어요...";
     };
@@ -1038,9 +1177,7 @@
       if (!record.listened.includes(currentSentenceIndex)) {
         record.listened.push(currentSentenceIndex);
         addStars(1);
-        if (typeof addPetExp === "function") {
-          addPetExp(2, "🔊 영어 문장을 끝까지 들어서 펫이 +2 EXP 자랐어요!");
-        }
+        addPetExp(2, "🔊 영어 문장을 끝까지 들어서 펫이 +2 EXP 자랐어요!");
         playEffect("correct");
         saveProgress();
         updateProgressUI(data, record);
@@ -1054,7 +1191,7 @@
     window.speechSynthesis.speak(u);
   };
 
-  // === Quiz Logic ===
+  // === Quiz Logic (Step 2) ===
   function normalizeWord(w) {
     return w.toLowerCase().replace(/[.,?!]/g, "");
   }
@@ -1074,13 +1211,16 @@
     if (words.includes("want")) d.push("wants", "wanted");
     if (words.includes("wants")) d.push("want", "wanted");
     if (words.includes("wanted")) d.push("want", "wants");
-    if (words.includes("i")) d.push("She", "They");
-    if (words.includes("she")) d.push("I", "They");
-    if (words.includes("he")) d.push("I", "We");
-    if (words.includes("we")) d.push("She", "He");
-    if (words.includes("they")) d.push("She", "He");
-    if (words.includes("when")) d.push("Where", "What");
-    if (words.includes("where")) d.push("When", "Who");
+    if (words.includes("can")) d.push("can't", "do");
+    if (words.includes("may")) d.push("can", "do");
+    if (words.includes("will")) d.push("won't", "did");
+    if (words.includes("am")) d.push("is", "are");
+    if (words.includes("is")) d.push("am", "are");
+    if (words.includes("are")) d.push("is", "am");
+    if (words.includes("was")) d.push("were", "is");
+    if (words.includes("were")) d.push("was", "are");
+    if (words.includes("than")) d.push("then");
+    if (words.includes("because")) d.push("but", "and");
     return d;
   }
 
@@ -1106,7 +1246,7 @@
     const customD = sentenceObj.distractors || [];
     const lowerCorrect = correctWords.map((w) => w.toLowerCase());
 
-    const uniqueD = [...new Set([...autoD, ...customD])].filter(
+    const uniqueD = [...new Set([...customD, ...autoD])].filter(
       (d) => !lowerCorrect.includes(d.toLowerCase())
     );
 
@@ -1186,7 +1326,7 @@
       .join(" ");
 
     if (userAns === sen.english) {
-      quizCombo = (typeof quizCombo === "number" ? quizCombo : 0) + 1;
+      quizCombo += 1;
       const comboEl = document.getElementById("combo-pill");
       if (comboEl) {
         if (quizCombo >= 2) {
@@ -1202,13 +1342,12 @@
         record.solved.push(currentSentenceIndex);
         const comboBonus = quizCombo >= 3 ? 1 : 0;
         addStars(2 + comboBonus);
-        if (typeof addPetExp === "function") {
-          addPetExp(4, `🧩 퀴즈 정답! 펫이 신나서 춤을 춰요! (+4 EXP)`);
-        }
+        addPetExp(4, `🧩 퀴즈 정답! 펫이 신나서 춤을 춰요! (+4 EXP)`);
         saveProgress();
-        quizFeedback.textContent = comboBonus > 0
-          ? `🎉 정답입니다! ${quizCombo}연속 콤보 보너스까지 (+3⭐)!`
-          : "🎉 정답입니다! 영어 블록을 정확하게 조립했어요! (+2⭐)";
+        quizFeedback.textContent =
+          comboBonus > 0
+            ? `🎉 정답입니다! ${quizCombo}연속 콤보 보너스까지 (+3⭐)!`
+            : "🎉 정답입니다! 영어 블록을 정확하게 조립했어요! (+2⭐)";
       } else {
         quizFeedback.textContent = "🎉 정답입니다! 정말 잘했어요!";
       }
@@ -1216,13 +1355,14 @@
       playEffect("correct");
       updateProgressUI(data, record);
       createSentenceButtons(data, record);
+      renderQuizSentencePills(data, record);
       updateCompletionArea(data, record);
     } else {
       quizCombo = 0;
       const comboEl = document.getElementById("combo-pill");
       if (comboEl) comboEl.style.display = "none";
       quizFeedback.textContent =
-        "아직 문장이 정확하지 않아요. 주어와 시제(do/does/did)를 다시 확인해 볼까요? 🤔";
+        "아직 문장이 정확하지 않아요. 주어와 동사·시제·어순을 다시 확인해 볼까요? 🤔";
       quizFeedback.className = "quiz-feedback incorrect";
       playEffect("wrong");
     }
@@ -1233,7 +1373,6 @@
     createQuiz(data.sentences[currentSentenceIndex]);
   };
 
-  // === Answer Visibility ===
   function updateAnswerVisibility() {
     lessonCard.classList.toggle("answer-hidden", answerHidden);
     toggleAnswerBtn.textContent = answerHidden
@@ -1246,7 +1385,341 @@
     updateAnswerVisibility();
   };
 
-  // === Completion Check & Next Day Transition ===
+  // === Step 3: Writing & Rule-Based Grammar Checker ===
+  function renderWritingSection(data, record) {
+    if (writingPatternText) {
+      writingPatternText.textContent = `오늘의 핵심 패턴: ${data.focus}`;
+    }
+    if (writingExampleText && data.sentences && data.sentences[0]) {
+      writingExampleText.textContent = `예시: ${data.sentences[0].english} (${data.sentences[0].korean})`;
+    }
+    if (savedWritingList) {
+      const list = record.writings || [];
+      if (list.length === 0) {
+        savedWritingList.innerHTML = `<p style="margin:6px 0 0;font-size:14.5px;color:#6B7280;">아직 등록된 내 문장이 없어요. 오늘 배운 패턴으로 1문장 이상 직접 써 보세요!</p>`;
+      } else {
+        savedWritingList.innerHTML = list
+          .map(
+            (sentence, idx) => `
+          <div class="saved-writing-item">
+            <span>✅ ${idx + 1}. ${escapeHtml(sentence)}</span>
+            <button type="button" class="small-link-btn" data-speak-writing="${idx}">🔊 듣기</button>
+          </div>`
+          )
+          .join("");
+        savedWritingList.querySelectorAll("[data-speak-writing]").forEach((b) => {
+          b.onclick = () => {
+            const idx = parseInt(b.dataset.speakWriting, 10);
+            speakEnglish(list[idx]);
+          };
+        });
+      }
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function speakEnglish(text) {
+    if (!text || !("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "en-US";
+    u.rate = 0.78;
+    window.speechSynthesis.speak(u);
+  }
+
+  function analyzeEnglishGrammar(rawInput, lessonData) {
+    const text = (rawInput || "").trim().replace(/\s+/g, " ");
+    const issues = [];
+    const tips = [];
+
+    if (!text) {
+      return {
+        valid: false,
+        issues: ["영어 문장을 먼저 입력해 주세요!"],
+        tips: []
+      };
+    }
+
+    if (/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(text)) {
+      issues.push("한글이 섞여 있어요. 영어로 문장을 써 보세요!");
+    }
+
+    const wordsRaw = text.split(" ");
+    const words = wordsRaw.map((w) => w.replace(/^[("'“]+|[.,?!)"'”]+$/g, ""));
+    const lowerWords = words.map((w) => w.toLowerCase());
+
+    if (words.length < 2) {
+      issues.push("단어가 너무 적어요. '주어 + 동사'가 들어간 완전한 문장으로 써 보세요! (예: I can swim.)");
+    }
+
+    // 1. Capitalization check
+    if (/^[a-z]/.test(text)) {
+      issues.push(
+        `문장의 첫 글자는 대문자로 시작해야 해요! ('${text[0]}...' → '${text[0].toUpperCase()}...')`
+      );
+    }
+
+    // Standalone lowercase 'i'
+    if (/(^|\s)i(\s|[.,?!]|$)/.test(text)) {
+      issues.push("나를 뜻하는 'I'는 문장 어디에 있든 항상 대문자 'I'로 써야 해요!");
+    }
+
+    // 2. Ending punctuation & Question mark check
+    const lastChar = text[text.length - 1];
+    const questionStarters = [
+      "do", "does", "did", "can", "may", "will", "would", "are", "is", "was", "were",
+      "what", "where", "when", "who", "why", "how", "which"
+    ];
+    const startsLikeQuestion = questionStarters.includes(lowerWords[0]) &&
+      !(lowerWords[0] === "what" && lowerWords[1] === "a");
+
+    if (![".", "?", "!"].includes(lastChar)) {
+      if (startsLikeQuestion) {
+        issues.push("질문하는 문장이므로 끝에 물음표(?)를 붙여 주세요!");
+      } else {
+        issues.push("문장 끝에 마침표(.)나 느낌표(!)를 붙여 주세요!");
+      }
+    } else if (startsLikeQuestion && lastChar !== "?") {
+      issues.push(`'${words[0]}'로 시작하는 질문 문장에는 마침표 대신 물음표(?)를 써야 해요!`);
+    } else if (!startsLikeQuestion && lastChar === "?" && !lowerWords.includes("or")) {
+      issues.push("질문 문장이 아닌 것 같아요. 평서문 끝에는 마침표(.)를 써 주세요!");
+    }
+
+    // 3. Irregular past tense typos & spelling mistakes
+    const typoMap = {
+      goed: "went (go의 불규칙 과거형)",
+      eated: "ate (eat의 불규칙 과거형)",
+      seed: "saw (see의 불규칙 과거형)",
+      maked: "made (make의 불규칙 과거형)",
+      buyed: "bought (buy의 불규칙 과거형)",
+      comed: "came (come의 불규칙 과거형)",
+      runned: "ran (run의 불규칙 과거형)",
+      swimmed: "swam (swim의 불규칙 과거형)",
+      drinked: "drank (drink의 불규칙 과거형)",
+      writed: "wrote (write의 불규칙 과거형)",
+      haved: "had (have의 불규칙 과거형)",
+      readed: "read (read의 과거형은 모양이 같아요)",
+      gived: "gave (give의 불규칙 과거형)",
+      taked: "took (take의 불규칙 과거형)",
+      singed: "sang (sing의 불규칙 과거형)",
+      drawed: "drew (draw의 불규칙 과거형)",
+      sleeped: "slept (sleep의 불규칙 과거형)",
+      studyed: "studied (자음+y는 ied로 바꿔요)",
+      tryed: "tried (자음+y는 ied로 바꿔요)",
+      cryed: "cried (자음+y는 ied로 바꿔요)",
+      stoped: "stopped (자음 p를 한 번 더 써요)",
+      planed: "planned (자음 n을 한 번 더 써요)",
+      makeing: "making (e를 빼고 -ing를 붙여요)",
+      writeing: "writing (e를 빼고 -ing를 붙여요)",
+      comeing: "coming (e를 빼고 -ing를 붙여요)",
+      danceing: "dancing (e를 빼고 -ing를 붙여요)",
+      smileing: "smiling (e를 빼고 -ing를 붙여요)",
+      haveing: "having (e를 빼고 -ing를 붙여요)",
+      swiming: "swimming (자음 m을 한 번 더 써요)",
+      runing: "running (자음 n을 한 번 더 써요)",
+      siting: "sitting (자음 t를 한 번 더 써요)",
+      gooder: "better (good의 비교급은 불규칙이에요)",
+      goodest: "best (good의 최상급은 불규칙이에요)",
+      badder: "worse (bad의 비교급은 불규칙이에요)",
+      baddest: "worst (bad의 최상급은 불규칙이에요)",
+      biger: "bigger (자음 g를 한 번 더 써요)",
+      bigest: "biggest (자음 g를 한 번 더 써요)",
+      hoter: "hotter (자음 t를 한 번 더 써요)",
+      hotest: "hottest (자음 t를 한 번 더 써요)",
+      easyer: "easier (y를 i로 바꾸고 -er을 붙여요)",
+      heavyer: "heavier (y를 i로 바꾸고 -er을 붙여요)",
+      happyer: "happier (y를 i로 바꾸고 -er을 붙여요)",
+      interestinger: "more interesting (긴 형용사는 앞에 more를 써요)",
+      excitinger: "more exciting (긴 형용사는 앞에 more를 써요)",
+      deliciouser: "more delicious (긴 형용사는 앞에 more를 써요)",
+      beautifuler: "more beautiful (긴 형용사는 앞에 more를 써요)",
+      difficulter: "more difficult (긴 형용사는 앞에 more를 써요)"
+    };
+
+    lowerWords.forEach((w) => {
+      if (typoMap[w]) {
+        issues.push(`'${w}'는 틀린 형태예요 → '${typoMap[w]}'로 고쳐 써 보세요!`);
+      }
+    });
+
+    // 4. Subject-Verb Agreement & Be-verb matching
+    const joinedLower = " " + lowerWords.join(" ") + " ";
+
+    if (/\b(i)\s+(is|are|were)\b/.test(joinedLower)) {
+      issues.push("주어가 'I'일 때 be동사는 'am'(과거는 'was')을 써야 해요!");
+    }
+    if (/\b(he|she|it)\s+(am|are|were)\b/.test(joinedLower)) {
+      issues.push("주어가 'He / She / It'일 때 be동사는 'is'(과거는 'was')를 써야 해요!");
+    }
+    if (/\b(you|we|they)\s+(am|is|was)\b/.test(joinedLower)) {
+      issues.push("주어가 'You / We / They'일 때 be동사는 'are'(과거는 'were')를 써야 해요!");
+    }
+    if (/\b(i|you|we|they)\s+(likes|wants|plays|reads|eats|goes|swims|draws|cooks|has|does|doesn't)\b/.test(joinedLower)) {
+      issues.push("주어가 'I / You / We / They'일 때는 현재형 동사에 -s를 붙이지 않아요! (예: I like, They want)");
+    }
+    if (/(?:^|\s)(he|she|it)\s+(like|want|play|read|eat|go|swim|draw|cook|have|do|don't)\b/.test(joinedLower)) {
+      // Make sure it's not after Does/Did/Can/May/Will/would
+      if (!/^(does|did|can|may|will|would)\b/.test(lowerWords[0])) {
+        issues.push("주어가 한 사람(He / She / It)일 때는 현재형 동사에 -s를 붙여야 해요! (예: She likes..., He wants..., She doesn't...)");
+      }
+    }
+
+    // 5. Do / Does / Did & Modal Verbs + Base Verb rule
+    if (/^(do)\s+(he|she|it)\b/.test(lowerWords.join(" "))) {
+      issues.push("'He / She / It'에게 질문할 때는 'Do'가 아니라 'Does'를 써야 해요!");
+    }
+    if (/^(does)\s+(i|you|we|they)\b/.test(lowerWords.join(" "))) {
+      issues.push("'I / You / We / They'에게 질문할 때는 'Does'가 아니라 'Do'를 써야 해요!");
+    }
+
+    const nonBaseAfterAux = /\b(do|does|did|don't|doesn't|didn't)\s+(?:you|i|he|she|we|they|it\s+)?(likes|liked|wants|wanted|played|went|ate|saw|made|bought|came|ran|swam|drank|wrote|studied|reading|playing|going|swimming)\b/;
+    if (nonBaseAfterAux.test(joinedLower)) {
+      issues.push("'do / does / did (또는 don't / doesn't / didn't)' 뒤에는 과거형이나 -s를 붙이지 않고 반드시 동사원형을 써야 해요! (예: Did you like..., She didn't go...)");
+    }
+
+    if (/\b(can|can't|cannot|may|will|won't|would)\s+to\b/.test(joinedLower)) {
+      issues.push("조동사(can, may, will 등) 바로 뒤에는 'to'를 쓰지 않고 동사원형을 바로 써야 해요! (예: I can to swim ❌ → I can swim ⭕)");
+    }
+    if (/\b(can|can't|cannot|may|will|won't)\s+(?:you|i|he|she|we|they|it\s+)?(likes|liked|wants|wanted|plays|played|swims|swam|reads|goes|went|eats|ate|draws|cooks|helps|rains|snows|is|are|was|were|swimming|playing|reading)\b/.test(joinedLower)) {
+      issues.push("조동사(can, may, will) 뒤에는 주어와 상관없이 항상 동사원형(be, swim, play 등)을 써야 해요!");
+    }
+
+    // 6. want + to + base verb & be going to
+    if (/\b(want|wants|wanted)\s+(read|play|swim|draw|eat|go|make|cook|sing|dance|sleep|watch|buy|visit|study|run|walk)\b/.test(joinedLower)) {
+      issues.push("'want' 뒤에 행동(동사)이 올 때는 중간에 'to'를 꼭 넣어야 해요! (예: I want to play.)");
+    }
+    if (/\bto\s+(reading|playing|swimming|drawing|eating|going|making|cooking|likes|wants|played|went|ate|visited|studied)\b/.test(joinedLower)) {
+      issues.push("'to' 뒤에는 -ing나 -s, 과거형이 아니라 동사원형을 써야 해요! (예: want to read, going to play)");
+    }
+    if (/\b(i|he|she|we|they|you)\s+going\s+to\b/.test(joinedLower)) {
+      issues.push("'be going to' 미래형은 주어 뒤에 be동사(am / is / are)가 꼭 필요해요! (예: I am going to read.)");
+    }
+
+    // 7. Present Continuous checks (missing be-verb before -ing, or be + base verb)
+    if (/^(i|he|she|we|they|you)\s+(reading|playing|swimming|drawing|eating|cooking|studying|running|making|writing|singing|dancing|watching|sleeping|resting|wearing|smiling|drinking|cleaning|walking)\b/.test(lowerWords.join(" "))) {
+      issues.push("현재진행형(~하고 있다)은 주어 뒤에 be동사(am / is / are)를 꼭 함께 써야 해요! (예: I am reading.)");
+    }
+    if (/\b(am|is|are|isn't|aren't)\s+(read|play|swim|draw|eat|cook|study|run|make|write|sing|dance|watch|sleep|rest|wear|smile|drink|clean|walk)\b/.test(joinedLower)) {
+      issues.push("be동사(am / is / are) 뒤에 동작을 쓸 때는 동사에 '-ing'를 붙여 현재진행형으로 만들어야 해요! (예: I am playing.)");
+    }
+
+    // 8. Comparative / Superlative checks
+    if (/\bmore\s+\w+er\b/.test(joinedLower)) {
+      issues.push("이미 '-er'이 붙은 비교급 앞에는 'more'를 중복해서 쓰지 않아요! (예: more taller ❌ → taller ⭕)");
+    }
+    if (/\bmost\s+\w+est\b/.test(joinedLower)) {
+      issues.push("이미 '-est'가 붙은 최상급 앞에는 'most'를 중복해서 쓰지 않아요! (예: most tallest ❌ → the tallest ⭕)");
+    }
+    if (/\b(\w+er|better|worse|more\s+\w+)\s+then\b/.test(joinedLower)) {
+      issues.push("두 대상을 비교할 때는 'then(그때)'이 아니라 'than(~보다)'을 써야 해요!");
+    }
+    const superlativeMatch = joinedLower.match(/\b(tallest|biggest|fastest|smallest|longest|coldest|hottest|kindest|youngest|brightest|sweetest|funniest|cheapest|oldest|highest|best|worst)\b/);
+    if (superlativeMatch && !/\b(the|my|your|his|her|our|their)\s+(most\s+)?(tallest|biggest|fastest|smallest|longest|coldest|hottest|kindest|youngest|brightest|sweetest|funniest|cheapest|oldest|highest|best|worst)\b/.test(joinedLower)) {
+      issues.push(`최상급 '${superlativeMatch[1]}' 앞에는 보통 'the'를 함께 써요! (예: the ${superlativeMatch[1]})`);
+    }
+
+    // 9. Because clause completeness
+    const becauseIdx = lowerWords.indexOf("because");
+    if (becauseIdx !== -1 && lowerWords.length - becauseIdx <= 2) {
+      issues.push("'because' 뒤에는 '주어 + 동사'가 들어간 완전한 이유 문장을 써 주세요! (예: because it is fun.)");
+    }
+
+    // 10. Yesterday + present tense gentle check
+    if (/\b(yesterday|last\s+night|last\s+week)\b/.test(joinedLower)) {
+      if (/\b(i|he|she|we|they|you)\s+(go|eat|see|play|study|make|buy|swim|run|drink|am|is|are)\b/.test(joinedLower) && !/\b(did|didn't)\b/.test(joinedLower)) {
+        issues.push("'yesterday(어제)' 같은 과거 시간 표현이 있을 때는 동사도 과거형(went, played, was 등)으로 써야 해요!");
+      }
+    }
+
+    // Check if today's focus keyword was used (as a friendly tip, not blocking if grammatically valid)
+    const focusLower = (lessonData.focus || "").toLowerCase();
+    if (focusLower.includes("because") && !lowerWords.includes("because")) {
+      tips.push("💡 팁: 오늘의 핵심 표현인 'because'를 넣어서 이유까지 써 보면 더욱 좋아요!");
+    } else if (focusLower.includes("can") && !lowerWords.some((w) => ["can", "can't", "cannot"].includes(w))) {
+      tips.push("💡 팁: 오늘 배운 'can / can't'를 넣어서 문장을 만들어 보세요!");
+    } else if (focusLower.includes("may") && !lowerWords.includes("may")) {
+      tips.push("💡 팁: 오늘 배운 'may'를 넣어서 문장을 만들어 보세요!");
+    } else if (focusLower.includes("will") && !lowerWords.some((w) => ["will", "won't"].includes(w)) && !focusLower.includes("going to")) {
+      tips.push("💡 팁: 오늘 배운 'will / won't'를 사용해 문장을 만들어 보세요!");
+    }
+
+    return {
+      valid: issues.length === 0,
+      cleaned: text,
+      issues,
+      tips
+    };
+  }
+
+  if (checkWritingBtn) {
+    checkWritingBtn.onclick = () => {
+      const data = getLessonData(currentLessonIndex + 1);
+      const record = getLessonRecord(data.day);
+      const raw = writingInput ? writingInput.value : "";
+      const result = analyzeEnglishGrammar(raw, data);
+
+      if (!grammarFeedbackBox) return;
+      grammarFeedbackBox.classList.add("show");
+
+      if (result.valid) {
+        grammarFeedbackBox.classList.remove("error");
+        grammarFeedbackBox.classList.add("ok");
+        const isFirstWriting = record.writings.length === 0;
+        if (!record.writings.includes(result.cleaned)) {
+          record.writings.push(result.cleaned);
+          saveProgress();
+        }
+        if (isFirstWriting) {
+          addStars(3);
+          addPetExp(6, "✍️ 멋진 영어 문장을 직접 썼어요! (+3⭐ / +6 EXP)");
+        }
+        playEffect("correct");
+        const tipHtml =
+          result.tips.length > 0
+            ? `<div style="margin-top:6px;font-size:14.5px;color:#047857;">${result.tips.join("<br>")}</div>`
+            : "";
+        grammarFeedbackBox.innerHTML =
+          `<strong>🎉 완벽해요! 문법적으로 자연스러운 영어 문장입니다! ${isFirstWriting ? "(+3⭐)" : ""}</strong>` +
+          `<div style="margin-top:4px;">내 문장: <em>"${escapeHtml(result.cleaned)}"</em></div>` +
+          tipHtml;
+        if (writingInput) writingInput.value = "";
+        updateProgressUI(data, record);
+        renderWritingSection(data, record);
+        updateCompletionArea(data, record);
+      } else {
+        grammarFeedbackBox.classList.remove("ok");
+        grammarFeedbackBox.classList.add("error");
+        playEffect("wrong");
+        const listItems = result.issues.map((msg) => `<li>${escapeHtml(msg)}</li>`).join("");
+        grammarFeedbackBox.innerHTML =
+          `<strong>🔍 문법을 조금 고쳐 볼까요? 아래 이유를 확인해 보세요!</strong>` +
+          `<ul class="grammar-issue-list">${listItems}</ul>`;
+      }
+    };
+  }
+
+  if (listenWritingBtn) {
+    listenWritingBtn.onclick = () => {
+      const txt = writingInput ? writingInput.value.trim() : "";
+      if (!txt) {
+        if (grammarFeedbackBox) {
+          grammarFeedbackBox.className = "grammar-feedback-box show error";
+          grammarFeedbackBox.innerHTML = "먼저 영어 문장을 입력하면 발음을 들려드릴게요!";
+        }
+        return;
+      }
+      speakEnglish(txt);
+    };
+  }
+
+  // === Step 4: Completion Check & Next Day Transition ===
   function updateCompletionArea(data, record) {
     const totalSentences = data.sentences.length;
     const missingListen = [];
@@ -1256,6 +1729,7 @@
       if (!record.listened.includes(i)) missingListen.push(`${i + 1}번`);
       if (!record.solved.includes(i)) missingQuiz.push(`${i + 1}번`);
     }
+    const missingWriting = (record.writings || []).length === 0;
 
     const completed = isDayCompleted(data.day);
     const savedIso = progress.completedDates[data.day];
@@ -1266,10 +1740,10 @@
       completeLessonBtn.disabled = true;
       completeLessonBtn.textContent = `${data.day}일차 학습 완료됨 ⭐ (${savedIso ? formatShortDate(savedIso) : "완료"})`;
       completionMessage.textContent =
-        "언제든 문장을 다시 듣고 퀴즈를 풀어 복습할 수 있어요.";
-    } else if (missingListen.length === 0 && missingQuiz.length === 0) {
+        "언제든 문장을 다시 듣고 퀴즈·라이팅을 복습할 수 있어요.";
+    } else if (missingListen.length === 0 && missingQuiz.length === 0 && !missingWriting) {
       completionReqs.innerHTML =
-        `<div class="req-ready-box">🎉 <strong>5개 문장 듣기와 블록 퀴즈를 모두 완료했어요!</strong><br>아래 버튼을 누르면 오늘 날짜(${formatFullKoreanDate(getTodayIsoString())})로 완료 기록이 저장됩니다.</div>`;
+        `<div class="req-ready-box">🎉 <strong>듣기(5/5), 퀴즈(5/5), 내 문장 만들기(라이팅)까지 모두 완료했어요!</strong><br>아래 버튼을 누르면 오늘 날짜(${formatFullKoreanDate(getTodayIsoString())})로 완료 기록이 저장됩니다.</div>`;
       completeLessonBtn.disabled = false;
       completeLessonBtn.textContent = `🎉 ${data.day}일차 학습 완료하기 (+10⭐)`;
       completionMessage.textContent =
@@ -1278,12 +1752,17 @@
       const reasons = [];
       if (missingListen.length > 0) {
         reasons.push(
-          `🔊 아직 끝까지 듣지 않은 문장 (${missingListen.length}개): <b>${missingListen.join(", ")}</b>`
+          `🔊 1단계 듣기 미완료 (${missingListen.length}개): <b>${missingListen.join(", ")}</b>`
         );
       }
       if (missingQuiz.length > 0) {
         reasons.push(
-          `🧩 아직 맞히지 않은 블록 퀴즈 (${missingQuiz.length}개): <b>${missingQuiz.join(", ")}</b>`
+          `🧩 2단계 블록 퀴즈 미완료 (${missingQuiz.length}개): <b>${missingQuiz.join(", ")}</b>`
+        );
+      }
+      if (missingWriting) {
+        reasons.push(
+          `✍️ 3단계 내 문장 만들기(라이팅): <b>1문장 이상 작성 후 문법 검사 통과 필요</b>`
         );
       }
       completionReqs.innerHTML =
@@ -1291,7 +1770,7 @@
         `<div style="margin-top:6px;line-height:1.6;">${reasons.join("<br>")}</div></div>`;
       completeLessonBtn.disabled = true;
       completeLessonBtn.textContent =
-        "남은 문장 듣기와 퀴즈를 먼저 완료해 주세요";
+        "1~3단계 학습을 먼저 완료해 주세요";
       completionMessage.textContent = "";
     }
   }
@@ -1303,7 +1782,8 @@
 
     if (
       record.listened.length < data.sentences.length ||
-      record.solved.length < data.sentences.length
+      record.solved.length < data.sentences.length ||
+      (record.writings || []).length === 0
     ) {
       updateCompletionArea(data, record);
       return;
@@ -1315,9 +1795,7 @@
       progress.completedDays.sort((a, b) => a - b);
       progress.completedDates[day] = todayIso;
       addStars(10);
-      if (typeof addPetExp === "function") {
-        addPetExp(15, `🎊 ${day}일차 학습 완료! 별 10개와 펫 경험치 +15 EXP를 획득했어요!`);
-      }
+      addPetExp(15, `🎊 ${day}일차 학습 완료! 별 10개와 펫 경험치 +15 EXP를 획득했어요!`);
       saveProgress();
     } else if (!progress.completedDates[day]) {
       progress.completedDates[day] = todayIso;
@@ -1329,13 +1807,19 @@
     createDayMenu();
     updateCompletionArea(data, record);
     updateNavigationButtons();
+    renderPetSystem();
 
     if (completedDateBadge) {
       completedDateBadge.style.display = "inline-flex";
       completedDateBadge.textContent = `🗓️ ${formatShortDate(todayIso)} 완료 ✏️`;
     }
 
-    statusEl.textContent = `🎊 축하합니다! ${day}일차 학습 완료 (${formatFullKoreanDate(todayIso)})! 잠시 후 다음 학습으로 이동합니다...`;
+    if (courseId === "month2" && day === TOTAL_DAYS) {
+      statusEl.textContent =
+        "🎊 2개월차 완주 축하합니다! 이제 별 상점에서 새로운 펫 캐릭터로 바꿀 수 있어요! 잠시 후 3개월차로 이동합니다...";
+    } else {
+      statusEl.textContent = `🎊 축하합니다! ${day}일차 학습 완료 (${formatFullKoreanDate(todayIso)})! 잠시 후 다음 학습으로 이동합니다...`;
+    }
 
     setTimeout(() => {
       if (day === TOTAL_DAYS) {
@@ -1343,7 +1827,7 @@
           window.location.href = courseData.nextCourseUrl;
         } else {
           statusEl.textContent =
-            "🏆 2개월차 30일 학습까지 모두 완료했습니다! 정말 대단해요!";
+            "🏆 4개월차 30일 학습까지 전체 과정을 모두 완료했습니다! 정말 대단해요!";
           lessonCard.scrollIntoView({ behavior: "smooth", block: "start" });
         }
       } else {
@@ -1351,7 +1835,7 @@
         displayedWeekIndex = Math.floor(currentLessonIndex / DAYS_PER_WEEK);
         startLessonFlow(true);
       }
-    }, 1800);
+    }, 2000);
   };
 
   // === Previous / Next Navigation ===
@@ -1378,20 +1862,95 @@
     }
   };
 
-
-  // === Pet Raising & Star Shop Gamification System ===
-  const PET_STATE_KEY = "english-pattern-pet-game-v1";
+  // === Pet Raising, Character Switcher & Star Shop Gamification System ===
   let currentShopTab = "snacks";
-  let quizCombo = 0;
 
-  const PET_STAGES = [
-    { level: 1, minExp: 0, title: "1단계 · 신비한 알", emoji: "🥚", quotes: ["따뜻하게 품어 주세요!", "영어 문장을 들으면 알이 꿈틀거려요!", "오늘 어떤 친구가 태어날까요?"] },
-    { level: 2, minExp: 30, title: "2단계 · 아기 별빛용", emoji: "🐣", quotes: ["삐약! 영어 소리가 정말 좋아요!", "간식을 주면 쑥쑥 자라요!", "오늘도 같이 패턴 연습해요!"] },
-    { level: 3, minExp: 80, title: "3단계 · 날개 단 푸른용", emoji: "🦕", quotes: ["이제 작은 날개로 날 수 있어요!", "퀴즈를 맞히면 힘이 솟아나요!", "멋진 모자를 씌워 주세요!"] },
-    { level: 4, minExp: 160, title: "4단계 · 불꽃 수호용", emoji: "🦖", quotes: ["크아앙! 어려운 문장도 문제없어요!", "우리 방이 점점 멋져지고 있어요!", "오늘도 별을 모아 볼까요?"] },
-    { level: 5, minExp: 260, title: "5단계 · 전설의 드래곤", emoji: "🐉", quotes: ["전설의 영어 파트너가 되었어요!", "당신은 최고의 영어 마스터예요!", "우주 끝까지 함께 날아가요!"] },
-    { level: 6, minExp: 400, title: "6단계 · 은하수 황금신룡", emoji: "🐲", quotes: ["우주 최강의 패턴 마스터 드래곤!", "매일 꾸준히 공부한 기적이에요!", "영원히 함께 영어 모험을 떠나요!"] }
-  ];
+  const PET_SPECIES = {
+    dragon: {
+      id: "dragon",
+      name: "별빛 드래곤",
+      cost: 0,
+      desc: "기본 파트너 · 전설의 황금신룡으로 진화!",
+      stages: [
+        { level: 1, minExp: 0, title: "1단계 · 신비한 알", emoji: "🥚", quotes: ["따뜻하게 품어 주세요!", "영어 문장을 들으면 알이 꿈틀거려요!", "오늘도 같이 공부해요!"] },
+        { level: 2, minExp: 30, title: "2단계 · 아기 별빛용", emoji: "🐣", quotes: ["삐약! 영어 소리가 정말 좋아요!", "간식을 주면 쑥쑥 자라요!", "오늘도 같이 패턴 연습해요!"] },
+        { level: 3, minExp: 80, title: "3단계 · 날개 단 푸른용", emoji: "🦕", quotes: ["이제 작은 날개로 날 수 있어요!", "퀴즈를 맞히면 힘이 솟아나요!", "멋진 모자를 씌워 주세요!"] },
+        { level: 4, minExp: 160, title: "4단계 · 불꽃 수호용", emoji: "🦖", quotes: ["크아앙! 어려운 문장도 문제없어요!", "내 문장 만들기 실력이 쑥쑥 늘어요!", "오늘도 별을 모아 볼까요?"] },
+        { level: 5, minExp: 260, title: "5단계 · 전설의 드래곤", emoji: "🐉", quotes: ["전설의 영어 파트너가 되었어요!", "당신은 최고의 영어 마스터예요!", "우주 끝까지 함께 날아가요!"] },
+        { level: 6, minExp: 400, title: "6단계 · 은하수 황금신룡", emoji: "🐲", quotes: ["우주 최강의 패턴 마스터 드래곤!", "매일 꾸준히 공부한 기적이에요!", "영원히 함께 영어 모험을 떠나요!"] }
+      ]
+    },
+    cat: {
+      id: "cat",
+      name: "우주 고양이",
+      cost: 15,
+      desc: "도도하고 영리한 고양이 · 백수의 왕 사자/호랑이로 진화!",
+      stages: [
+        { level: 1, minExp: 0, title: "1단계 · 포근한 바구니", emoji: "🧺", quotes: ["야옹~ 바구니 속에서 기다려요!", "영어 듣기 소리가 포근해요!"] },
+        { level: 2, minExp: 30, title: "2단계 · 아기 고양이", emoji: "🐱", quotes: ["야옹! 오늘 문장도 멋져요!", "간식 먹으면 금방 자라요!"] },
+        { level: 3, minExp: 80, title: "3단계 · 호기심 냥이", emoji: "🐈", quotes: ["사뿐사뿐 영어 산책 중이에요!", "퀴즈 콤보 정말 대단해요!"] },
+        { level: 4, minExp: 160, title: "4단계 · 밤하늘 흑표냥", emoji: "🐈‍⬛", quotes: ["반짝이는 눈으로 문법을 꿰뚫어요!", "라이팅 실력이 대단해요!"] },
+        { level: 5, minExp: 260, title: "5단계 · 용맹한 황금사자", emoji: "🦁", quotes: ["어흥! 영어 왕국의 수호자예요!", "정말 자랑스러운 파트너예요!"] },
+        { level: 6, minExp: 400, title: "6단계 · 신비한 은하백호", emoji: "🐯", quotes: ["전설의 백호로 진화 완료!", "모든 문법을 정복했어요!"] }
+      ]
+    },
+    dog: {
+      id: "dog",
+      name: "용감한 강아지",
+      cost: 15,
+      desc: "충직한 단짝 강아지 · 전설의 여우/늑대로 진화!",
+      stages: [
+        { level: 1, minExp: 0, title: "1단계 · 보물 뼈다귀", emoji: "🦴", quotes: ["멍멍! 곧 만날 수 있어요!", "열심히 공부하면 깨어나요!"] },
+        { level: 2, minExp: 30, title: "2단계 · 아기 강아지", emoji: "🐶", quotes: ["멍멍! 같이 공부해서 신나요!", "꼬리가 살랑살랑 흔들려요!"] },
+        { level: 3, minExp: 80, title: "3단계 · 산책 댕댕이", emoji: "🐕", quotes: ["오늘도 활기차게 영어 산책!", "목소리 크게 따라 말해 봐요!"] },
+        { level: 4, minExp: 160, title: "4단계 · 멋쟁이 푸들", emoji: "🐩", quotes: ["우아하게 영어 문장을 써 봐요!", "방 꾸미기 정말 예뻐요!"] },
+        { level: 5, minExp: 260, title: "5단계 · 은빛 설원늑대", emoji: "🐺", quotes: ["아우우~! 어떤 퀴즈도 거뜬해요!", "꾸준함이 최고의 힘이에요!"] },
+        { level: 6, minExp: 400, title: "6단계 · 황금빛 구미여우", emoji: "🦊", quotes: ["지혜로운 황금여우로 완성!", "영어가 술술 나오네요!"] }
+      ]
+    },
+    ocean: {
+      id: "ocean",
+      name: "바다 수호자",
+      cost: 20,
+      desc: "시원한 바다 친구 · 돌고래와 대왕고래로 진화!",
+      stages: [
+        { level: 1, minExp: 0, title: "1단계 · 반짝 진주조개", emoji: "🐚", quotes: ["파도 소리와 함께 영어를 들어요!", "조개 속에 누가 있을까요?"] },
+        { level: 2, minExp: 30, title: "2단계 · 알록달록 열대어", emoji: "🐠", quotes: ["첨벙첨벙! 영어가 즐거워요!", "별을 모아 바다를 넓혀요!"] },
+        { level: 3, minExp: 80, title: "3단계 · 통통 복어", emoji: "🐡", quotes: ["동글동글 귀여운 바다 탐험가!", "퀴즈 정답 멋져요!"] },
+        { level: 4, minExp: 160, title: "4단계 · 파도타기 돌고래", emoji: "🐬", quotes: ["끼이익! 높이 점프해 볼까요?", "라이팅 문장이 정말 자연스러워요!"] },
+        { level: 5, minExp: 260, title: "5단계 · 푸른 대왕고래", emoji: "🐳", quotes: ["넓은 바다처럼 실력이 커졌어요!", "정말 멋진 영어 항해예요!"] },
+        { level: 6, minExp: 400, title: "6단계 · 심해의 전설상어", emoji: "🦈", quotes: ["바다 최강의 영어 수호자!", "어떤 문장도 두렵지 않아요!"] }
+      ]
+    },
+    unicorn: {
+      id: "unicorn",
+      name: "별빛 유니콘",
+      cost: 25,
+      desc: "환상적인 숲의 정령 · 신비한 유니콘과 공작으로 진화!",
+      stages: [
+        { level: 1, minExp: 0, title: "1단계 · 빛나는 별씨앗", emoji: "🌟", quotes: ["별빛이 모여들고 있어요!", "환상적인 친구가 곧 태어나요!"] },
+        { level: 2, minExp: 30, title: "2단계 · 숲속 아기토끼", emoji: "🐇", quotes: ["깡총깡총! 오늘도 힘내요!", "영어가 점점 쉬워져요!"] },
+        { level: 3, minExp: 80, title: "3단계 · 황금뿔 사슴", emoji: "🦌", quotes: ["숲속의 평화로운 영어 시간!", "차근차근 잘하고 있어요!"] },
+        { level: 4, minExp: 160, title: "4단계 · 바람의 백마", emoji: "🐎", quotes: ["바람을 가르며 달려가요!", "3~4개월차 문법도 척척!"] },
+        { level: 5, minExp: 260, title: "5단계 · 무지개 유니콘", emoji: "🦄", quotes: ["마법처럼 영어가 술술 나와요!", "최고의 파트너를 만났어요!"] },
+        { level: 6, minExp: 400, title: "6단계 · 천상의 빛공작", emoji: "🦚", quotes: ["찬란하게 빛나는 영어 마스터!", "정말 눈부신 성장입니다!"] }
+      ]
+    },
+    phoenix: {
+      id: "phoenix",
+      name: "전설의 불사조",
+      cost: 30,
+      desc: "하늘을 지배하는 전설 · 불사조로 궁극 진화!",
+      stages: [
+        { level: 1, minExp: 0, title: "1단계 · 황금빛 알", emoji: "🥚", quotes: ["뜨거운 열정이 느껴져요!", "전설의 날개가 깨어나고 있어요!"] },
+        { level: 2, minExp: 30, title: "2단계 · 아기 병아리", emoji: "🐥", quotes: ["삐약삐약! 하늘을 꿈꿔요!", "매일 조금씩 날갯짓해요!"] },
+        { level: 3, minExp: 80, title: "3단계 · 파랑새", emoji: "🐦", quotes: ["행복한 영어 노래를 불러요!", "듣기와 퀴즈 모두 완벽해요!"] },
+        { level: 4, minExp: 160, title: "4단계 · 지혜의 올빼미", emoji: "🦉", quotes: ["숨겨진 문법까지 꿰뚫는 지혜!", "직접 만든 문장이 훌륭해요!"] },
+        { level: 5, minExp: 260, title: "5단계 · 하늘의 황금독수리", emoji: "🦅", quotes: ["드높은 하늘에서 세상을 봐요!", "멈추지 않는 도전자네요!"] },
+        { level: 6, minExp: 400, title: "6단계 · 불멸의 불사조", emoji: "🐦‍🔥", quotes: ["전설의 불사조로 궁극 진화!", "4개월 영어 여정의 진정한 영웅!"] }
+      ]
+    }
+  };
 
   const PET_COLORS = [
     { id: "default", name: "기본 컬러", filter: "none" },
@@ -1399,7 +1958,7 @@
     { id: "emerald", name: "에메랄드", filter: "hue-rotate(90deg) saturate(1.2)" },
     { id: "gold", name: "황금빛", filter: "hue-rotate(35deg) saturate(1.6) brightness(1.08)" },
     { id: "violet", name: "오로라 퍼플", filter: "hue-rotate(220deg) saturate(1.35)" },
-    { id: " ice", name: "아이스 블루", filter: "hue-rotate(165deg) saturate(1.25)" }
+    { id: "ice", name: "아이스 블루", filter: "hue-rotate(165deg) saturate(1.25)" }
   ];
 
   const SHOP_CATALOG = {
@@ -1442,6 +2001,8 @@
 
   function loadPetState() {
     const def = {
+      species: "dragon",
+      ownedSpecies: ["dragon"],
       name: "별빛용",
       exp: 0,
       feedCount: 0,
@@ -1452,7 +2013,10 @@
       activeDecors: [],
       roomTheme: "theme-meadow",
       lastDailyGiftDate: null,
-      shopOpen: false
+      todayExpDate: null,
+      todayExp: 0,
+      panelExpanded: true,
+      shopOpen: true
     };
     try {
       const raw = JSON.parse(localStorage.getItem(PET_STATE_KEY) || "null");
@@ -1460,6 +2024,10 @@
       return {
         ...def,
         ...raw,
+        species: PET_SPECIES[raw.species] ? raw.species : "dragon",
+        ownedSpecies: Array.isArray(raw.ownedSpecies)
+          ? [...new Set(["dragon", ...raw.ownedSpecies])]
+          : ["dragon"],
         ownedItems: Array.isArray(raw.ownedItems)
           ? [...new Set(["theme-meadow", ...raw.ownedItems])]
           : ["theme-meadow"],
@@ -1476,7 +2044,7 @@
     localStorage.setItem(PET_STATE_KEY, JSON.stringify(petState));
   }
 
-  function SpendStars(cost) {
+  function spendStars(cost) {
     if (userStars < cost) return false;
     userStars -= cost;
     localStorage.setItem(STARS_KEY, String(userStars));
@@ -1484,13 +2052,18 @@
     return true;
   }
 
+  function getActiveSpecies() {
+    return PET_SPECIES[petState.species] || PET_SPECIES.dragon;
+  }
+
   function getPetStageInfo(exp) {
-    let current = PET_STAGES[0];
-    let next = PET_STAGES[1] || null;
-    for (let i = 0; i < PET_STAGES.length; i++) {
-      if (exp >= PET_STAGES[i].minExp) {
-        current = PET_STAGES[i];
-        next = PET_STAGES[i + 1] || null;
+    const stages = getActiveSpecies().stages;
+    let current = stages[0];
+    let next = stages[1] || null;
+    for (let i = 0; i < stages.length; i++) {
+      if (exp >= stages[i].minExp) {
+        current = stages[i];
+        next = stages[i + 1] || null;
       }
     }
     return { current, next };
@@ -1498,6 +2071,12 @@
 
   function addPetExp(amount, customMsg) {
     const beforeStage = getPetStageInfo(petState.exp).current.level;
+    const todayIso = getTodayIsoString();
+    if (petState.todayExpDate !== todayIso) {
+      petState.todayExpDate = todayIso;
+      petState.todayExp = 0;
+    }
+    petState.todayExp = (petState.todayExp || 0) + amount;
     petState.exp += amount;
     savePetState();
     const afterInfo = getPetStageInfo(petState.exp);
@@ -1527,6 +2106,16 @@
     const stageInfo = getPetStageInfo(petState.exp);
     const cur = stageInfo.current;
     const nxt = stageInfo.next;
+    const colorObj =
+      PET_COLORS[petState.colorIndex % PET_COLORS.length] || PET_COLORS[0];
+
+    const miniAvatar = document.getElementById("pet-mini-avatar");
+    const miniName = document.getElementById("pet-mini-name");
+    const miniStage = document.getElementById("pet-mini-stage");
+    const miniExpFill = document.getElementById("pet-mini-exp-fill");
+    const miniExpPct = document.getElementById("pet-mini-exp-pct");
+    const togglePanelBtn = document.getElementById("toggle-pet-panel-btn");
+    const petBodyCollapse = document.getElementById("pet-body-collapse");
 
     const stageTagEl = document.getElementById("pet-stage-tag");
     const nameBtnEl = document.getElementById("pet-name-btn");
@@ -1543,17 +2132,30 @@
     const toggleShopBtn = document.getElementById("toggle-shop-btn");
     const headerPetBtn = document.getElementById("header-pet-btn");
 
+    if (miniAvatar) {
+      miniAvatar.textContent = cur.emoji;
+      miniAvatar.style.filter = colorObj.filter;
+    }
+    if (miniName) miniName.textContent = petState.name;
+    if (miniStage) miniStage.textContent = cur.title;
+
     if (stageTagEl) stageTagEl.textContent = cur.title;
     if (nameBtnEl) nameBtnEl.textContent = `🐾 ${petState.name} ✏️`;
     if (headerPetBtn) {
       headerPetBtn.innerHTML = `<span class="emoji-icon">${cur.emoji}</span> <span>내 펫·별상점</span>`;
     }
 
+    if (petBodyCollapse && togglePanelBtn) {
+      petBodyCollapse.style.display = petState.panelExpanded ? "block" : "none";
+      togglePanelBtn.textContent = petState.panelExpanded
+        ? "펫 방 접기 ▲"
+        : "펫 방·별상점 열기 ▼";
+    }
+
     if (roomStageEl) {
       roomStageEl.className = `pet-room-stage ${petState.roomTheme || "theme-meadow"}`;
     }
 
-    const colorObj = PET_COLORS[petState.colorIndex % PET_COLORS.length] || PET_COLORS[0];
     if (avatarEmojiEl) {
       avatarEmojiEl.textContent = cur.emoji;
       avatarEmojiEl.style.filter = colorObj.filter;
@@ -1582,48 +2184,185 @@
       });
     }
 
+    let pct = 100;
     if (nxt) {
       const spanExp = nxt.minExp - cur.minExp;
       const gained = petState.exp - cur.minExp;
-      const pct = Math.min(100, Math.max(0, Math.round((gained / spanExp) * 100)));
-      if (expTextEl) expTextEl.textContent = `성장 경험치: ${petState.exp} EXP (다음 진화까지 ${nxt.minExp - petState.exp} EXP)`;
+      pct = Math.min(100, Math.max(0, Math.round((gained / spanExp) * 100)));
+      if (expTextEl) {
+        expTextEl.textContent = `성장 경험치: ${petState.exp} EXP (다음 진화까지 ${nxt.minExp - petState.exp} EXP)`;
+      }
       if (expSubEl) expSubEl.textContent = `${pct}%`;
-      if (expFillEl) expFillEl.style.width = `${pct}%`;
     } else {
       if (expTextEl) expTextEl.textContent = `🌟 최고 단계 달성! 총 ${petState.exp} EXP`;
       if (expSubEl) expSubEl.textContent = `MAX`;
-      if (expFillEl) expFillEl.style.width = `100%`;
     }
+    if (expFillEl) expFillEl.style.width = `${pct}%`;
+    if (miniExpFill) miniExpFill.style.width = `${pct}%`;
+    if (miniExpPct) miniExpPct.textContent = nxt ? `${pct}%` : "MAX";
 
     const todayIso = getTodayIsoString();
     if (dailyGiftBtn) {
       if (petState.lastDailyGiftDate === todayIso) {
-        dailyGiftBtn.textContent = "🎁 오늘 출석선물 완료";
+        dailyGiftBtn.textContent = "🎁 출석완료";
         dailyGiftBtn.classList.remove("reward-ready");
         dailyGiftBtn.disabled = true;
       } else {
-        dailyGiftBtn.textContent = "🎁 오늘 출석 별받기 (+3⭐)";
+        dailyGiftBtn.textContent = "🎁 출석선물 (+3⭐)";
         dailyGiftBtn.classList.add("reward-ready");
         dailyGiftBtn.disabled = false;
       }
     }
 
-    if (shopPanel && toggleShopBtn) {
-      shopPanel.style.display = petState.shopOpen ? "block" : "none";
-      toggleShopBtn.textContent = petState.shopOpen ? "🛍️ 상점 닫기 ▲" : "🛍️ 별 상점 열기 ▼";
+    if (shopPanel) {
+      shopPanel.style.display = "block";
     }
 
+    renderStep4PetReport(cur, nxt, pct, colorObj);
+    const giftDot = document.getElementById("pet-tab-gift-dot");
+    if (giftDot) {
+      giftDot.style.display = petState.lastDailyGiftDate === todayIso ? "none" : "inline-block";
+    }
     renderShopItems();
+  }
+
+  function renderStep4PetReport(cur, nxt, pct, colorObj) {
+    const avatarEl = document.getElementById("report-pet-avatar");
+    const stageEl = document.getElementById("report-pet-stage");
+    const todayEl = document.getElementById("report-today-exp");
+    const fillEl = document.getElementById("report-exp-fill");
+    const remEl = document.getElementById("report-pet-remaining");
+    const shopBtn = document.getElementById("report-go-shop-btn");
+
+    const todayIso = getTodayIsoString();
+    const todayGained = petState.todayExpDate === todayIso ? (petState.todayExp || 0) : 0;
+
+    if (avatarEl) {
+      avatarEl.textContent = cur.emoji;
+      avatarEl.style.filter = colorObj.filter;
+    }
+    if (stageEl) {
+      stageEl.innerHTML = `<strong>${escapeHtml(petState.name)}</strong> · ${cur.title} (${petState.exp} EXP)`;
+    }
+    if (todayEl) {
+      todayEl.textContent = todayGained > 0 ? `오늘 +${todayGained} EXP 성장!` : "오늘도 쑥쑥 키워요!";
+    }
+    if (fillEl) {
+      fillEl.style.width = `${pct}%`;
+    }
+    if (remEl) {
+      if (nxt) {
+        const remain = Math.max(0, nxt.minExp - petState.exp);
+        remEl.innerHTML = `다음 단계 <strong>[${nxt.title}]</strong>까지 <strong>${remain} EXP</strong> 더 키우면 진화해요!`;
+      } else {
+        remEl.innerHTML = `🏆 최고 단계에 도달했어요! 별 상점에서 새 캐릭터나 아이템을 구경해 보세요.`;
+      }
+    }
+    if (shopBtn) {
+      shopBtn.textContent = `🛍️ 모은 별(⭐ ${userStars}개)로 내 펫·상점 가기`;
+    }
+  }
+
+  function switchMainView(viewName) {
+    const studyPanel = document.getElementById("study-view-panel");
+    const petPanel = document.getElementById("pet-view-panel");
+    const studyTab = document.getElementById("tab-btn-study");
+    const petTab = document.getElementById("tab-btn-pet");
+
+    const isPet = viewName === "pet";
+    if (studyPanel) studyPanel.classList.toggle("hidden", isPet);
+    if (petPanel) petPanel.classList.toggle("hidden", !isPet);
+    if (studyTab) studyTab.classList.toggle("active", !isPet);
+    if (petTab) petTab.classList.toggle("active", isPet);
+
+    if (isPet) {
+      renderPetSystem();
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function renderShopItems() {
     const grid = document.getElementById("shop-items-grid");
+    const lockBanner = document.getElementById("species-lock-banner");
     if (!grid) return;
     grid.innerHTML = "";
 
     document.querySelectorAll(".shop-tab-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.tab === currentShopTab);
     });
+
+    if (lockBanner) {
+      lockBanner.style.display = "none";
+    }
+
+    if (currentShopTab === "species") {
+      const unlocked = isCharacterSwitchUnlocked();
+      const m2Done = getMonth2CompletedCount();
+      if (lockBanner) {
+        lockBanner.style.display = "block";
+        if (unlocked) {
+          lockBanner.innerHTML =
+            "✨ <strong>캐릭터 변경 해금 완료!</strong> 학습 진도와 아이템은 그대로 유지하면서 모은 별(⭐)로 새로운 펫 캐릭터를 입양하고 언제든 바꿀 수 있어요!";
+        } else {
+          lockBanner.innerHTML =
+            `🔒 <strong>2개월차 30일 학습을 모두 완료하면 캐릭터 변경이 열려요!</strong><br>현재 2개월차 진행률: <b>${m2Done} / 30일 완료</b> (학습 기록은 그대로 유지됩니다)`;
+        }
+      }
+
+      Object.values(PET_SPECIES).forEach((sp) => {
+        const card = document.createElement("div");
+        card.className = "shop-item-card";
+        const owned = petState.ownedSpecies.includes(sp.id);
+        const active = petState.species === sp.id;
+        if (active) card.classList.add("equipped");
+        else if (owned) card.classList.add("owned");
+
+        const evoPreview = sp.stages.map((st) => st.emoji).join("→");
+        let btnText = `⭐ ${sp.cost}개로 입양`;
+        let btnClass = "shop-buy-btn";
+        let disabled = !unlocked || (!owned && userStars < sp.cost);
+
+        if (active) {
+          btnText = "✔️ 현재 키우는 중";
+          btnClass = "shop-buy-btn equipped-mode";
+          disabled = true;
+        } else if (owned) {
+          btnText = "이 캐릭터로 바꾸기";
+          btnClass = "shop-buy-btn equip-mode";
+          disabled = false;
+        } else if (!unlocked) {
+          btnText = `🔒 2개월차 완료 후 (⭐${sp.cost})`;
+          disabled = true;
+        }
+
+        card.innerHTML = `
+          <div class="shop-item-emoji">${sp.stages[4].emoji}</div>
+          <p class="shop-item-name"><strong>${sp.name}</strong></p>
+          <div class="species-evo-preview">${evoPreview}</div>
+          <p class="shop-item-desc">${sp.desc}</p>
+          <button type="button" class="${btnClass}" ${disabled ? "disabled" : ""}>${btnText}</button>
+        `;
+
+        card.querySelector("button").onclick = () => {
+          if (!owned) {
+            if (!unlocked || !spendStars(sp.cost)) return;
+            petState.ownedSpecies.push(sp.id);
+            showConfetti();
+            playEffect("complete");
+          } else {
+            playEffect("correct");
+          }
+          petState.species = sp.id;
+          petState.name = sp.name;
+          savePetState();
+          setPetSpeech(`🎉 안녕! 새로운 파트너 [${sp.name}]이에요! 학습 진도는 그대로 이어져요!`);
+          renderPetSystem();
+        };
+
+        grid.appendChild(card);
+      });
+      return;
+    }
 
     const items = SHOP_CATALOG[currentShopTab] || [];
     items.forEach((item) => {
@@ -1640,9 +2379,8 @@
             ⭐ ${item.cost}개로 먹이기
           </button>
         `;
-        const btn = card.querySelector("button");
-        btn.onclick = () => {
-          if (!SpendStars(item.cost)) return;
+        card.querySelector("button").onclick = () => {
+          if (!spendStars(item.cost)) return;
           petState.feedCount = (petState.feedCount || 0) + 1;
           playEffect("correct");
           addPetExp(item.exp, `냠냠! ${item.emoji} ${item.name} 정말 맛있어요! (+${item.exp} EXP)`);
@@ -1678,7 +2416,7 @@
         `;
         card.querySelector("button").onclick = () => {
           if (!owned) {
-            if (!SpendStars(item.cost)) return;
+            if (!spendStars(item.cost)) return;
             petState.ownedItems.push(item.id);
             playEffect("correct");
           }
@@ -1720,7 +2458,7 @@
         `;
         card.querySelector("button").onclick = () => {
           if (!owned) {
-            if (!SpendStars(item.cost)) return;
+            if (!spendStars(item.cost)) return;
             petState.ownedItems.push(item.id);
             playEffect("correct");
           }
@@ -1762,7 +2500,7 @@
         `;
         card.querySelector("button").onclick = () => {
           if (!owned) {
-            if (!SpendStars(item.cost)) return;
+            if (!spendStars(item.cost)) return;
             petState.ownedItems.push(item.id);
             playEffect("correct");
           }
@@ -1778,16 +2516,28 @@
   }
 
   function setupPetEvents() {
+    const studyTab = document.getElementById("tab-btn-study");
+    const petTab = document.getElementById("tab-btn-pet");
+    const scoreboardBtn = document.getElementById("scoreboard-btn");
+    const reportShopBtn = document.getElementById("report-go-shop-btn");
+
+    if (studyTab) studyTab.onclick = () => switchMainView("study");
+    if (petTab) petTab.onclick = () => switchMainView("pet");
+    if (scoreboardBtn) scoreboardBtn.onclick = () => switchMainView("pet");
+    if (reportShopBtn) reportShopBtn.onclick = () => switchMainView("pet");
+
     const avatarWrap = document.getElementById("pet-avatar-wrap");
     const nameBtn = document.getElementById("pet-name-btn");
     const dailyGiftBtn = document.getElementById("pet-daily-gift-btn");
     const toggleShopBtn = document.getElementById("toggle-shop-btn");
+    const togglePanelBtn = document.getElementById("toggle-pet-panel-btn");
     const colorBtn = document.getElementById("pet-color-btn");
     const headerPetBtn = document.getElementById("header-pet-btn");
     const petZoneCard = document.getElementById("pet-zone-card");
 
     if (headerPetBtn && petZoneCard) {
       headerPetBtn.onclick = () => {
+        petState.panelExpanded = true;
         petState.shopOpen = true;
         savePetState();
         renderPetSystem();
@@ -1795,19 +2545,31 @@
       };
     }
 
+    if (togglePanelBtn) {
+      togglePanelBtn.onclick = () => {
+        petState.panelExpanded = !petState.panelExpanded;
+        savePetState();
+        renderPetSystem();
+      };
+    }
+
+    // Pet tap only shows a cute speech bubble — NO EXP gain!
     if (avatarWrap) {
       avatarWrap.onclick = () => {
         const curStage = getPetStageInfo(petState.exp).current;
-        const randomQuote = curStage.quotes[Math.floor(Math.random() * curStage.quotes.length)];
-        playEffect("correct");
-        setPetSpeech(`💕 "${randomQuote}" (쓰담쓰담 +1 EXP)`);
-        addPetExp(1);
+        const randomQuote =
+          curStage.quotes[Math.floor(Math.random() * curStage.quotes.length)];
+        playEffect("tap");
+        setPetSpeech(`💬 "${randomQuote}"`);
       };
     }
 
     if (nameBtn) {
       nameBtn.onclick = () => {
-        const nextName = window.prompt("펫의 새 이름을 지어 주세요 (2~10자):", petState.name);
+        const nextName = window.prompt(
+          "펫의 새 이름을 지어 주세요 (2~10자):",
+          petState.name
+        );
         if (nextName && nextName.trim()) {
           petState.name = nextName.trim().slice(0, 12);
           savePetState();
@@ -1841,11 +2603,13 @@
     if (colorBtn) {
       colorBtn.onclick = () => {
         if (userStars < 2) {
-          setPetSpeech("🎨 신비한 색깔 물약은 ⭐ 2개가 필요해요! 문장을 연습해 별을 모아 보세요.");
+          setPetSpeech(
+            "🎨 신비한 색깔 물약은 ⭐ 2개가 필요해요! 문장을 연습해 별을 모아 보세요."
+          );
           playEffect("wrong");
           return;
         }
-        SpendStars(2);
+        spendStars(2);
         petState.colorIndex = ((petState.colorIndex || 0) + 1) % PET_COLORS.length;
         const cName = PET_COLORS[petState.colorIndex].name;
         savePetState();
@@ -1865,6 +2629,7 @@
 
   function initApp() {
     updateScoreboard();
+    setupStepperEvents();
     setupPetEvents();
     renderPetSystem();
     currentLessonIndex = getStartingLessonIndex();
