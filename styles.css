@@ -2564,6 +2564,72 @@ button:active:not(:disabled) {
   transform: translateY(-1px);
 }
 
+/* Course Month Navigation (1~4개월차 자유 이동) */
+.course-nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 0 auto 4px;
+}
+
+.course-nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 9px 8px;
+  border-radius: 14px;
+  background: white;
+  border: 2px solid #E5E7EB;
+  color: #4B5563;
+  text-decoration: none;
+  font-size: 15px;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.04);
+  transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.course-nav-link:hover {
+  border-color: #FDA4AF;
+  color: #E11D48;
+  transform: translateY(-1px);
+}
+
+.course-nav-link.active {
+  background: linear-gradient(135deg, #FB7185 0%, #F43F5E 100%);
+  border-color: #F43F5E;
+  color: white;
+  box-shadow: 0 5px 12px rgba(244, 63, 94, 0.25);
+}
+
+.course-nav-link.completed:not(.active) {
+  background: #F0FDF4;
+  border-color: #86EFAC;
+  color: #15803D;
+}
+
+.next-course-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #6366F1 0%, #8B5CF6 100%);
+  color: white;
+  text-decoration: none;
+  font-size: 18px;
+  box-shadow: 0 8px 18px rgba(99, 102, 241, 0.28);
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
+}
+
+.next-course-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px rgba(99, 102, 241, 0.35);
+}
+
 /* Prevent awkward button wrapping */
 .step-tab-btn strong,
 .shop-tab-btn,
@@ -2574,6 +2640,14 @@ button:active:not(:disabled) {
 }
 
 @media (max-width: 640px) {
+  .course-nav {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .course-nav-link {
+    font-size: 14px;
+    padding: 8px 6px;
+  }
   .app-title {
     font-size: 20px;
     white-space: normal;

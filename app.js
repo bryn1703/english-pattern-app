@@ -1736,18 +1736,26 @@
     const fullDateText = savedIso ? formatFullKoreanDate(savedIso) : "";
 
     if (completed) {
-      completionReqs.innerHTML = `<div class="req-ready-box">✅ <strong>이미 완료된 일차입니다!</strong><br>🗓️ 완료한 날: <strong>${fullDateText || "완료 기록됨"}</strong></div>`;
+      const nextCourseHtml =
+        data.day === TOTAL_DAYS && courseData.nextCourseUrl
+          ? `<a href="${courseData.nextCourseUrl}" class="next-course-btn">🚀 다음 개월차로 이동하기 ➡️</a>`
+          : "";
+      completionReqs.innerHTML = `<div class="req-ready-box">✅ <strong>이미 완료된 일차입니다!</strong><br>🗓️ 완료한 날: <strong>${fullDateText || "완료 기록됨"}</strong>${nextCourseHtml}</div>`;
       completeLessonBtn.disabled = true;
       completeLessonBtn.textContent = `${data.day}일차 학습 완료됨 ⭐ (${savedIso ? formatShortDate(savedIso) : "완료"})`;
       completionMessage.textContent =
-        "언제든 문장을 다시 듣고 퀴즈·라이팅을 복습할 수 있어요.";
+        data.day === TOTAL_DAYS && courseData.nextCourseUrl
+          ? "이번 개월차 30일 학습을 모두 마쳤어요! 위 버튼을 눌러 다음 개월차로 이동해 보세요."
+          : "언제든 문장을 다시 듣고 퀴즈·라이팅을 복습할 수 있어요.";
     } else if (missingListen.length === 0 && missingQuiz.length === 0 && !missingWriting) {
       completionReqs.innerHTML =
         `<div class="req-ready-box">🎉 <strong>듣기(5/5), 퀴즈(5/5), 내 문장 만들기(라이팅)까지 모두 완료했어요!</strong><br>아래 버튼을 누르면 오늘 날짜(${formatFullKoreanDate(getTodayIsoString())})로 완료 기록이 저장됩니다.</div>`;
       completeLessonBtn.disabled = false;
       completeLessonBtn.textContent = `🎉 ${data.day}일차 학습 완료하기 (+10⭐)`;
       completionMessage.textContent =
-        "완료 버튼을 누르면 오늘 완료 날짜가 기록되고 다음 학습으로 이동합니다.";
+        data.day === TOTAL_DAYS && courseData.nextCourseUrl
+          ? "완료 버튼을 누르면 오늘 완료 날짜가 기록되고 다음 개월차로 이동합니다."
+          : "완료 버튼을 누르면 오늘 완료 날짜가 기록되고 다음 학습으로 이동합니다.";
     } else {
       const reasons = [];
       if (missingListen.length > 0) {
@@ -1773,6 +1781,24 @@
         "1~3단계 학습을 먼저 완료해 주세요";
       completionMessage.textContent = "";
     }
+  }
+
+  function updateCourseNavBadges() {
+    document.querySelectorAll(".course-nav-link[data-course]").forEach((link) => {
+      const cid = link.dataset.course;
+      try {
+        const saved = JSON.parse(
+          localStorage.getItem(`english-pattern-${cid}-progress-v4`) || "null"
+        );
+        if (saved && Array.isArray(saved.completedDays) && saved.completedDays.length >= 30) {
+          link.classList.add("completed");
+          if (!link.dataset.badged) {
+            link.textContent = `${link.textContent} ✅`;
+            link.dataset.badged = "1";
+          }
+        }
+      } catch (e) {}
+    });
   }
 
   completeLessonBtn.onclick = () => {
@@ -1807,6 +1833,7 @@
     createDayMenu();
     updateCompletionArea(data, record);
     updateNavigationButtons();
+    updateCourseNavBadges();
     renderPetSystem();
 
     if (completedDateBadge) {
@@ -1815,10 +1842,18 @@
     }
 
     if (courseId === "month2" && day === TOTAL_DAYS) {
-      statusEl.textContent =
+      const msg =
         "🎊 2개월차 완주 축하합니다! 이제 별 상점에서 새로운 펫 캐릭터로 바꿀 수 있어요! 잠시 후 3개월차로 이동합니다...";
+      statusEl.textContent = msg;
+      completionMessage.textContent = msg;
+    } else if (day === TOTAL_DAYS && courseData.nextCourseUrl) {
+      const msg = `🎊 ${courseData.courseName || ""} 완주 축하합니다! 잠시 후 다음 개월차로 이동합니다...`;
+      statusEl.textContent = msg;
+      completionMessage.textContent = msg;
     } else {
-      statusEl.textContent = `🎊 축하합니다! ${day}일차 학습 완료 (${formatFullKoreanDate(todayIso)})! 잠시 후 다음 학습으로 이동합니다...`;
+      const msg = `🎊 축하합니다! ${day}일차 학습 완료 (${formatFullKoreanDate(todayIso)})! 잠시 후 다음 학습으로 이동합니다...`;
+      statusEl.textContent = msg;
+      completionMessage.textContent = msg;
     }
 
     setTimeout(() => {
@@ -1826,8 +1861,10 @@
         if (courseData.nextCourseUrl) {
           window.location.href = courseData.nextCourseUrl;
         } else {
-          statusEl.textContent =
+          const msg =
             "🏆 4개월차 30일 학습까지 전체 과정을 모두 완료했습니다! 정말 대단해요!";
+          statusEl.textContent = msg;
+          completionMessage.textContent = msg;
           lessonCard.scrollIntoView({ behavior: "smooth", block: "start" });
         }
       } else {
@@ -1842,7 +1879,13 @@
   function updateNavigationButtons() {
     prevBtn.disabled = currentLessonIndex === 0;
     const nextDay = currentLessonIndex + 2;
-    nextBtn.disabled = nextDay > TOTAL_DAYS || !isDayUnlocked(nextDay);
+    if (nextDay > TOTAL_DAYS && courseData.nextCourseUrl) {
+      nextBtn.textContent = "다음 개월차 🚀";
+      nextBtn.disabled = false;
+    } else {
+      nextBtn.textContent = "다음 일차 ➡️";
+      nextBtn.disabled = nextDay > TOTAL_DAYS || !isDayUnlocked(nextDay);
+    }
   }
 
   prevBtn.onclick = () => {
@@ -1855,6 +1898,10 @@
 
   nextBtn.onclick = () => {
     const nextDay = currentLessonIndex + 2;
+    if (nextDay > TOTAL_DAYS && courseData.nextCourseUrl) {
+      window.location.href = courseData.nextCourseUrl;
+      return;
+    }
     if (nextDay <= TOTAL_DAYS && isDayUnlocked(nextDay)) {
       currentLessonIndex++;
       displayedWeekIndex = Math.floor(currentLessonIndex / DAYS_PER_WEEK);
@@ -2629,6 +2676,7 @@
 
   function initApp() {
     updateScoreboard();
+    updateCourseNavBadges();
     setupStepperEvents();
     setupPetEvents();
     renderPetSystem();
