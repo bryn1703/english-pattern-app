@@ -307,7 +307,14 @@
   }
 
   function isCharacterSwitchUnlocked() {
-    if (courseId === "month3" || courseId === "month4") return true;
+    if (
+      courseId === "month3" ||
+      courseId === "month4" ||
+      courseId === "month5" ||
+      courseId === "month6"
+    ) {
+      return true;
+    }
     return getMonth2CompletedCount() >= 30;
   }
 
@@ -1862,7 +1869,7 @@
           window.location.href = courseData.nextCourseUrl;
         } else {
           const msg =
-            "🏆 4개월차 30일 학습까지 전체 과정을 모두 완료했습니다! 정말 대단해요!";
+            "🏆 6개월차 30일 학습까지 전체 과정을 모두 완료했습니다! 정말 대단해요!";
           statusEl.textContent = msg;
           completionMessage.textContent = msg;
           lessonCard.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1978,7 +1985,7 @@
         { level: 1, minExp: 0, title: "1단계 · 빛나는 별씨앗", emoji: "🌟", quotes: ["별빛이 모여들고 있어요!", "환상적인 친구가 곧 태어나요!"] },
         { level: 2, minExp: 30, title: "2단계 · 숲속 아기토끼", emoji: "🐇", quotes: ["깡총깡총! 오늘도 힘내요!", "영어가 점점 쉬워져요!"] },
         { level: 3, minExp: 80, title: "3단계 · 황금뿔 사슴", emoji: "🦌", quotes: ["숲속의 평화로운 영어 시간!", "차근차근 잘하고 있어요!"] },
-        { level: 4, minExp: 160, title: "4단계 · 바람의 백마", emoji: "🐎", quotes: ["바람을 가르며 달려가요!", "3~4개월차 문법도 척척!"] },
+        { level: 4, minExp: 160, title: "4단계 · 바람의 백마", emoji: "🐎", quotes: ["바람을 가르며 달려가요!", "3~6개월차 문법도 척척!"] },
         { level: 5, minExp: 260, title: "5단계 · 무지개 유니콘", emoji: "🦄", quotes: ["마법처럼 영어가 술술 나와요!", "최고의 파트너를 만났어요!"] },
         { level: 6, minExp: 400, title: "6단계 · 천상의 빛공작", emoji: "🦚", quotes: ["찬란하게 빛나는 영어 마스터!", "정말 눈부신 성장입니다!"] }
       ]
@@ -1994,7 +2001,7 @@
         { level: 3, minExp: 80, title: "3단계 · 파랑새", emoji: "🐦", quotes: ["행복한 영어 노래를 불러요!", "듣기와 퀴즈 모두 완벽해요!"] },
         { level: 4, minExp: 160, title: "4단계 · 지혜의 올빼미", emoji: "🦉", quotes: ["숨겨진 문법까지 꿰뚫는 지혜!", "직접 만든 문장이 훌륭해요!"] },
         { level: 5, minExp: 260, title: "5단계 · 하늘의 황금독수리", emoji: "🦅", quotes: ["드높은 하늘에서 세상을 봐요!", "멈추지 않는 도전자네요!"] },
-        { level: 6, minExp: 400, title: "6단계 · 불멸의 불사조", emoji: "🐦‍🔥", quotes: ["전설의 불사조로 궁극 진화!", "4개월 영어 여정의 진정한 영웅!"] }
+        { level: 6, minExp: 400, title: "6단계 · 불멸의 불사조", emoji: "🐦‍🔥", quotes: ["전설의 불사조로 궁극 진화!", "6개월 영어 여정의 진정한 영웅!"] }
       ]
     }
   };

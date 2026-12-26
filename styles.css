@@ -2564,11 +2564,11 @@ button:active:not(:disabled) {
   transform: translateY(-1px);
 }
 
-/* Course Month Navigation (1~4개월차 자유 이동) */
+/* Course Month Navigation (1~6개월차 자유 이동) */
 .course-nav {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 7px;
   margin: 0 auto 4px;
 }
 
@@ -2576,14 +2576,14 @@ button:active:not(:disabled) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 9px 8px;
+  gap: 3px;
+  padding: 9px 6px;
   border-radius: 14px;
   background: white;
   border: 2px solid #E5E7EB;
   color: #4B5563;
   text-decoration: none;
-  font-size: 15px;
+  font-size: 14px;
   box-shadow: 0 3px 6px rgba(0, 0, 0, 0.04);
   transition: transform 0.12s ease, border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
   white-space: nowrap;
@@ -2641,12 +2641,12 @@ button:active:not(:disabled) {
 
 @media (max-width: 640px) {
   .course-nav {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 6px;
   }
   .course-nav-link {
-    font-size: 14px;
-    padding: 8px 6px;
+    font-size: 13px;
+    padding: 8px 4px;
   }
   .app-title {
     font-size: 20px;
